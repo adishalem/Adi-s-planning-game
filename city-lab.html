@@ -735,7 +735,7 @@ function cityTerrain(){var seg=Math.round(2*HALF/2),geo=new THREE.PlaneGeometry(
  for(var v=0;v<pos.count;v++){var x=pos.getX(v),z=pos.getZ(v),hb=HB(x,z),pp=padAt(x,z),h=pp?Math.min(pp.y,hb):hb;pos.setY(v,h);h=hb-GZ(x,z);var k=ci(Math.min(HALF-1,x),Math.min(HALF-1,z)),r=k>=0?RAST0[k]:-1;
   if(r>=0){if(VGRID&&VGRID[k])tc.setHex([0xc6ad80,0xbfa678,0xcdb68c][hsh(Math.floor(x/7),Math.floor(z/7))%3]);else if(OCC&&OCC[k])tc.setHex(0xb2bb86);else tc.setHex([0xcbbf95,0xc2ba8c,0xd1c59f,0xbcb487][hsh(Math.floor(x/9),Math.floor(z/9))%4])}else if(r===-5)tc.setHex(0x7fae55);else if(r===-6)tc.setHex(0xc9c4b0);else if(r===-2)tc.setHex(0x9fb47a);else tc.setHex(PAL[hsh(Math.floor(x/42)+40,Math.floor(z/30)+40)%PAL.length]);
   if(h>1.5)tc.lerp(new THREE.Color(0x8d9a5a),Math.min(.3,h/30));var n=(Math.random()-.5)*.035;col[v*3]=tc.r+n;col[v*3+1]=tc.g+n;col[v*3+2]=tc.b+n}
- geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();var ter=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95}));ter.receiveShadow=true;TERRAIN=ter;city.add(ter)}
+ geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();var ter=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,polygonOffset:true,polygonOffsetFactor:3,polygonOffsetUnits:8}));ter.receiveShadow=true;TERRAIN=ter;city.add(ter)}
 
 
 // =================== richer housing, institutions and commerce ===================
@@ -1155,7 +1155,7 @@ function buildOld(){clearCity();var cty=CITIES[Math.floor(rnd()*CITIES.length)],
    tc.setHex(USECOL[use]);if(use==='agri'){var pal=[0xa9c27b,0xd6c776,0x9fc06a,0xb49a69,0x8fb35c];tc.setHex(pal[hsh(tx,ty)%pal.length]);if(((Math.abs(wx+wz))|0)%3===0)tc.multiplyScalar(.93)}
    if(ch==='P')tc.setHex(0x7fb257);if(ch==='o')tc.setHex(0xb9b27a);if(ch==='V'||ch==='W')tc.setHex(0x9cba6c);if(/[HMT]/.test(ch))tc.setHex(0xb9c08c);
    if(hh>1.5)tc.lerp(dirt,Math.min(.3,hh/45));var n=(Math.random()-.5)*.04;col[v*3]=tc.r+n;col[v*3+1]=tc.g+n;col[v*3+2]=tc.b+n}
- warpGeoXZ(geo);geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();var ter=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95}));ter.receiveShadow=true;addRaw(ter);
+ warpGeoXZ(geo);geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();var ter=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,polygonOffset:true,polygonOffsetFactor:3,polygonOffsetUnits:8}));ter.receiveShadow=true;addRaw(ter);
  
  buildRoads(g);
  for(var k2=0;k2<N*T;k2+=3.2){var bz=-N*T/2+k2+1;var bx=(3-N/2)*T;box(.45,.22,1.7,M.border,bx,H(bx,bz)+.1,bz)}
@@ -1216,8 +1216,8 @@ function buildRegion(cty){FLAT=[];OHILLS=[];SHOPCARS=[];var half=HALF,south=cty.
    tc.setHex(PAL[hsh(Math.floor(wx/42)+40,Math.floor(wz/30)+40)%PAL.length]);
    if(hh>6)tc.lerp(scrub,Math.min(1,(hh-6)/10));if(wx>xS-140&&wx<xS-10&&wz<-half-50)tc.lerp(forestF,.75);if(roadDist(wx,wz)<7)tc.lerp(verge,.5);
    var n=(Math.random()-.5)*.035;col[v*3]=tc.r+n;col[v*3+1]=tc.g+n;col[v*3+2]=tc.b+n}
- geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();var ter=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97}));ter.receiveShadow=true;addRaw(ter);
- var base=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000),std(PAL[0],{r:1}));base.rotation.x=-Math.PI/2;base.position.y=-.9;base.userData.base=1;addRaw(base);
+ geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();var ter=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,polygonOffset:true,polygonOffsetFactor:3,polygonOffsetUnits:8}));ter.receiveShadow=true;addRaw(ter);
+ var base=new THREE.Mesh(new THREE.RingGeometry(OUT*.99,4500,96,1),std(PAL[0],{r:1}));base.rotation.x=-Math.PI/2;base.position.y=-.9;base.userData.base=1;addRaw(base);
  for(var i=0;i<B1.pts.length;i+=2){var p=B1.pts[i];if(Math.abs(p[0])<half+10||hsh(i,3)%3)continue;var t=tanAt(B1.pts,i);addTree(p[0]-t[1]*(B1.corr+3),p[1]+t[0]*(B1.corr+3),1.15)}
  // power center by the road at the city entrance
  ANCH=null;var lot=lotTex.clone();lot.needsUpdate=true;lot.wrapS=lot.wrapT=THREE.RepeatWrapping;lot.repeat.set(5,2.4);plane(86,40,new THREE.MeshStandardMaterial({map:lot,roughness:.9}),px0+43,.1,zE+30);
