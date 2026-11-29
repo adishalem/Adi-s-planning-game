@@ -150,10 +150,10 @@ function wpos(x,y){return [(x-N/2+.5)*T,(y-N/2+.5)*T]}
 var cv=document.getElementById('c'),R;
 try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true})}catch(e){fail('הדפדפן הזה לא תומך בתלת ממד (WebGL).');return}
 R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;
-var S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.5,2000);cam.position.set(560,470,600);
-var ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=false;ctl.rotateSpeed=.55;ctl.zoomSpeed=.8;ctl.panSpeed=.8;ctl.keyPanSpeed=24;if(ctl.listenToKeyEvents)ctl.listenToKeyEvents(window);ctl.maxPolarAngle=1.42;ctl.minDistance=6;ctl.maxDistance=1700;ctl.screenSpacePanning=false;
+var S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.5,2700);cam.position.set(740,620,790);
+var ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=false;ctl.rotateSpeed=.55;ctl.zoomSpeed=.8;ctl.panSpeed=.8;ctl.keyPanSpeed=24;if(ctl.listenToKeyEvents)ctl.listenToKeyEvents(window);ctl.maxPolarAngle=1.42;ctl.minDistance=6;ctl.maxDistance=2250;ctl.screenSpacePanning=false;
 var hemi=new THREE.HemisphereLight(0xcfe6ff,0x6b5a3e,.55);S.add(hemi);
-var sun=new THREE.DirectionalLight(0xfff1d6,1.25);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);var sc=sun.shadow.camera;sc.left=-480;sc.right=480;sc.top=480;sc.bottom=-480;sc.near=10;sc.far=1800;sun.shadow.bias=-.0005;sun.shadow.normalBias=.3;S.add(sun);S.add(sun.target);
+var sun=new THREE.DirectionalLight(0xfff1d6,1.25);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);var sc=sun.shadow.camera;sc.left=-630;sc.right=630;sc.top=630;sc.bottom=-630;sc.near=10;sc.far=2400;sun.shadow.bias=-.0005;sun.shadow.normalBias=.3;S.add(sun);S.add(sun.target);
 var AMB=new THREE.AmbientLight(0xffffff,.1);S.add(AMB);
 var city=new THREE.Group();S.add(city);
 // ---------- procedural textures ----------
@@ -489,7 +489,7 @@ function organic(b){var X0=wpos(b.x0,0)[0]-T/2,X1=wpos(b.x1,0)[0]+T/2,Z0=wpos(0,
 // Three city styles: 'grid' (old dense city, south Tel Aviv: neighbourhood grids at different angles, diagonal arterials),
 // 'suburb' (Meitar: boulevards with roundabouts, a ring road, loops and cul-de-sacs), 'hills' (Ramat Beit Shemesh: curved arterials,
 // concentric streets round a central roundabout, green wadis between neighbourhoods).
-var HALF=470,CELLM=4,GN=Math.ceil(2*HALF/CELLM),RAST=null,REG=[],ROADS=[],JUNC=[],STREETS=[],PATHS=[],HOMES=[],SCHOOLS=[],CSTYLE='grid',CENTER=[0,0],CITYHALL=null,HWY=null,MASKF=null;
+var HALF=620,CELLM=4,GN=Math.ceil(2*HALF/CELLM),RAST=null,REG=[],ROADS=[],JUNC=[],STREETS=[],PATHS=[],HOMES=[],SCHOOLS=[],CSTYLE='grid',CENTER=[0,0],CITYHALL=null,HWY=null,MASKF=null;
 function ci(x,z){var i=Math.floor((x+HALF)/CELLM),j=Math.floor((z+HALF)/CELLM);return (i<0||j<0||i>=GN||j>=GN)?-1:j*GN+i}
 function cellXZ(k){return [(k%GN+.5)*CELLM-HALF,(Math.floor(k/GN)+.5)*CELLM-HALF]}
 function spl(ctrl,step){var c=new THREE.CatmullRomCurve3(ctrl.map(function(p){return new THREE.Vector3(p[0],0,p[1])}));var L=c.getLength();return c.getSpacedPoints(Math.max(4,Math.round(L/(step||6)))).map(function(v){return [v.x,v.z]})}
@@ -656,7 +656,7 @@ function inLot(x,z,yaw,k,fn){var gp=new THREE.Group(),y0=GZ(x,z);gp.userData.pad
  for(i=L[8];i<WANDER.length;i++){var v=WANDER[i],w5=W(v.cx,v.cz);v.cx=w5[0];v.cz=w5[1];v.r0*=k;v.r1*=k;v.anc=null}
  MYF.forEach(function(f){var w=W(f.px,f.pz);FOOTS.push({x:w[0],z:w[1],yaw:yaw,w:f.w*k,d:f.d*k})});
  for(i=L[9];i<smokeSources.length;i++){var m=smokeSources[i],w6=W(m[0],m[2]);m[0]=w6[0];m[2]=w6[1];m[1]+=y0;m[3]=null}
- return gp}
+ gp.userData.k=k;LASTGP=gp;return gp}
 // ---------- real-size buildings ----------
 var STY={shikun:{wall:'#e3d6bd',glass:'#5d7287',shutter:'#d8d2c4',balcony:true,ac:true,laundry:true},stone:{wall:'#dcc9a0',glass:'#5d6b78',shutter:'#7a8a6a',balcony:true},white:{wall:'#f2efe8',glass:'#6f8a9e',balcony:true},
  modern:{wall:'#f1ece2',glass:'#6f93ad',balcony:true,ac:true},tower:{wall:'#f4f0e8',glass:'#7499b3',balcony:true},comm:{wall:'#eadfca',glass:'#6b8396',shops:true,ac:true},office:{wall:'#a9bccb',glass:'#3f6d8f'}};
@@ -709,12 +709,12 @@ function placeBuildings(){OCC=new Uint8Array(GN*GN);HOMES=[];SCHOOLS=[];BLDS=[];
  REG.forEach(function(r){if(!RESID[r.type]||r.type==='center'||r.type==='gov'||r.area<9000)return;var sts=STREETS.filter(function(s){return s.rid===r.id}),all=[];sts.forEach(function(st){all=all.concat(slotsAlong(st,0,7))});var hub=r.hub||[r.cx,r.cz];all.sort(function(a,b){return Math.hypot(a.p[0]-hub[0],a.p[1]-hub[1])-Math.hypot(b.p[0]-hub[0],b.p[1]-hub[1])});
   [['gan',14,14],['park',24,24],['gan',14,14]].forEach(function(b,bi){if(bi===2&&r.area<30000)return;for(var i=0;i<all.length;i++){var res=tryPlace(all[i],b[1],b[2],corrR(all[i].st)+1.3,b[0],r.id,1);if(res){if(b[0]==='school'||b[0]==='gan')SCHOOLS.push(Object.assign(res,{rid:r.id,gan:b[0]==='gan'}));break}}})});
  // then the ordinary fabric along every street
- VAC_ON=true;STREETS.slice().sort(function(){return Math.random()-.5}).forEach(function(st){var r=REG[st.rid];if(!r)return;var opts=LOTS[r.type];if(!opts)return;var gap=r.type==='villa'?1:r.type==='center'?1.5:4;
-  var o0=opts[0],sl=slotsAlong(st,0,o0[0]+gap);sl.forEach(function(s){if(Math.random()<(r.type==='center'?.05:.1))return;var tryo=opts.slice().sort(function(){return Math.random()-.5}).concat(FALLBACK[r.type]||[]),res=null;for(var oi=0;oi<tryo.length&&!res;oi++){var o=tryo[oi];res=tryPlace(s,o[0],o[1],corrR(st)+(r.type==='villa'?.8:1.8),o[2],r.id,r.type==='villa'?.5:1.5)}
+ VAC_ON=true;STREETS.slice().sort(function(){return Math.random()-.5}).forEach(function(st){var r=REG[st.rid];if(!r)return;var opts=LOTS[r.type];if(!opts)return;var gap=r.type==='villa'?1:r.type==='center'?1.5:2.5;
+  var o0=opts[0],sl=slotsAlong(st,0,o0[0]+gap);sl.forEach(function(s){if(Math.random()<(r.type==='center'?.03:.05))return;var tryo=opts.slice().sort(function(){return Math.random()-.5}).concat(FALLBACK[r.type]||[]),res=null;for(var oi=0;oi<tryo.length&&!res;oi++){var o=tryo[oi];res=tryPlace(s,o[0],o[1],corrR(st)+(r.type==='villa'?.8:1.8),o[2],r.id,r.type==='villa'?.5:1.5)}
    if(res&&RESID[r.type])HOMES.push(Object.assign(res,{rid:r.id}))})});
  ROADS.forEach(function(rd){if(rd.kind==='hwy')return;pieces(rd.pts,rd.cum,function(p){return !inCity(p[0],p[1])}).forEach(function(pc){var ps={pts:pc,cum:plen(pc),half:rd.half};slotsAlong(ps,0,19).forEach(function(sl){if(Math.random()<.35)return;var nx=-sl.t[1]*sl.sd,nz=sl.t[0]*sl.sd,off=rd.corr+9.5,k=ci(sl.p[0]+nx*off,sl.p[1]+nz*off),rid=k>=0?RAST0[k]:-1;if(rid<0)return;var ty=REG[rid].type;if(!/^(center|gov|shikun|newPlan|newT|emp)$/.test(ty))return;tryPlace(sl,16,15,rd.corr+4.5,ty==='emp'?'office':'comm',rid,1.5)})})});
- var FILL={shikun:[[26,20,'shikun'],[28,22,'shikunPil'],[26,20,'shikun'],[22,18,'shikun3']],newT:[[44,32,'vatTwin'],[34,30,'vat']],newPlan:[[34,30,'vat'],[26,24,'modern']],center:[[17,16,'bauhaus']],gov:[[26,24,'modern']]};
- REG.forEach(function(r){var kinds=FILL[r.type];if(!kinds||r.area<8000)return;var cap=Math.round(r.area/(r.type==='shikun'?380:2200)),n=0,rows=r.type==='shikun',cells,nLat=0;if(rows){cells=[];var cu=Math.cos(r.th),su2=Math.sin(r.th);for(var a=-22;a<=22;a++)for(var b=-24;b<=24;b++){var jx=(Math.random()-.5)*6,jz=(Math.random()-.5)*5,x=r.cx+cu*(a*31+jx+(b%2)*15.5)-su2*(b*27+jz),z=r.cz+su2*(a*31+jx+(b%2)*15.5)+cu*(b*27+jz),k=ci(x,z);if(k>=0&&RAST0[k]===r.id)cells.push(k)}nLat=cells.length;cells=cells.concat(r.cells.filter(function(c,i){return i%2===0}).sort(function(){return Math.random()-.5}))}else cells=r.cells.filter(function(c,i){return i%2===0}).sort(function(){return Math.random()-.5});
+ var FILL={shikun:[[26,20,'shikun'],[28,22,'shikunPil'],[26,20,'shikun'],[22,18,'shikun3']],newT:[[44,32,'vatTwin'],[34,30,'vat'],[26,24,'modern']],newPlan:[[34,30,'vat'],[26,24,'modern'],[20,18,'modern']],center:[[17,16,'bauhaus'],[16,15,'comm']],gov:[[26,24,'modern'],[16,15,'comm']],villa:[[24,24,'villa'],[20,20,'villa']],garden:[[22,21,'garden'],[17,16,'bauhaus']]},CAPA={shikun:300,newT:1100,newPlan:900,center:700,gov:900,villa:900,garden:800};
+ REG.forEach(function(r){var kinds=FILL[r.type];if(!kinds||r.area<8000)return;var cap=Math.round(r.area/(CAPA[r.type]||1500)),n=0,rows=r.type==='shikun',cells,nLat=0;if(rows){cells=[];var cu=Math.cos(r.th),su2=Math.sin(r.th);for(var a=-22;a<=22;a++)for(var b=-24;b<=24;b++){var jx=(Math.random()-.5)*6,jz=(Math.random()-.5)*5,x=r.cx+cu*(a*31+jx+(b%2)*15.5)-su2*(b*27+jz),z=r.cz+su2*(a*31+jx+(b%2)*15.5)+cu*(b*27+jz),k=ci(x,z);if(k>=0&&RAST0[k]===r.id)cells.push(k)}nLat=cells.length;cells=cells.concat(r.cells.filter(function(c,i){return i%2===0}).sort(function(){return Math.random()-.5}))}else cells=r.cells.filter(function(c,i){return i%2===0}).sort(function(){return Math.random()-.5});
   for(var i=0;i<cells.length&&n<cap;i++){var lat=rows&&i<nLat,w=cellXZ(cells[i]),yaw=lat?-r.th+(Math.random()<.35?Math.PI/2:0)+(Math.random()-.5)*.24:-r.th+(Math.random()<.5?0:Math.PI/2)+(CSTYLE==='grid'?0:(Math.random()-.5)*.3);for(var k=0;k<kinds.length;k++){var o=kinds[k];if(!fits(w[0],w[1],yaw,o[0],o[1],r.id,2))continue;occupy(w[0],w[1],yaw,o[0],o[1]);if(Math.random()<.2){leaveVacant(o[2],w[0],w[1],yaw,o[0],o[1]);n++;break}build1(o[2],w[0],w[1],yaw);parcel(o[2],w[0],w[1],yaw,o[0],o[1]);PLACED[o[2]]=(PLACED[o[2]]||0)+1;n++;var at=attachStreet(w[0],w[1],r.id);if(at)HOMES.push({cx:w[0],cz:w[1],door:at.door,st:at.st,sd:at.sd,rid:r.id,gate:[w[0],w[1]]});break}}});
  VAC_ON=false;
  // green land: groves, a pond in the wadi, playgrounds
@@ -889,6 +889,41 @@ var KZ={villa:'a',garden:'b',bauhaus:'b',shikun:'b',shikun3:'b',shikunPil:'b',sh
  office:'emp',factory:'ind',warehouse:'ind',hotel:'tour',schoolBig:'pub',schoolSmall:'pub',special:'pub',gan:'pub',ganYaar:'pub',hall:'pub',gov:'pub',park:'open',play:'open',sports:'sport',parking:'park'};
 var RZN={villa:'a',garden:'b',shikun:'b',newPlan:'c',newT:'d',center:'mix',gov:'mix',ind:'ind',emp:'emp',tour:'tour',green:'open'};
 function parcel(kind,x,z,yaw,w,d){PARCELS.push({kind:kind,x:x,z:z,yaw:yaw,w:w,d:d});if(kind!=='parking')addPad(x,z,yaw,w,d)}
+
+// =================== parcel model: what the game will read ===================
+var UNITK={villa:function(){return 1},garden:function(f){return f*2},bauhaus:function(f){return f*2},shikun:function(f){return f*4},shikun3:function(f){return f*4},shikunPil:function(f){return (f-1)*4},shikunTrain:function(f){return f*12},shikunL:function(f){return f*6},modern:function(f){return f*4},vat:function(f){return f*4},vatTwin:function(f){return f*8},tower:function(f){return f*4},comm:function(f){return Math.max(1,f-1)*3},cafe:function(f){return Math.max(1,f-1)*2}};
+var LASTGP=null,RESK={villa:1,garden:1,bauhaus:1,shikun:1,shikun3:1,shikunPil:1,shikunTrain:1,shikunL:1,modern:1,vat:1,vatTwin:1,tower:1,comm:1,cafe:1};
+var USEOF={a:'res',b:'res',c:'res',d:'res',mix:'res',com:'com',emp:'ind',ind:'ind',tour:'tour',pub:'pub',open:'open',sport:'open',park:'road'};
+// measure the buildings of a lot from its facade boxes: top height gives floors, footprint times floors gives units
+function measureLot(gp,kind,w,d){var fac={};for(var key in FAC)fac[FAC[key].uuid]=1;var k=(gp&&gp.userData.k)||1,top=0,area=0,vol=0,n=0,boxes=[];
+ if(gp)gp.traverse(function(o){if(!o.isMesh||!o.geometry||!o.geometry.parameters)return;var mats=[].concat(o.material);if(!mats.some(function(m){return m&&fac[m.uuid]}))return;var P=o.geometry.parameters;if(!P.width||!P.height||!P.depth)return;
+  var sx=Math.abs(o.scale.x)*k,sz=Math.abs(o.scale.z)*k,hh=P.height*Math.abs(o.scale.y),fa=P.width*sx*P.depth*sz,t=o.position.y+hh/2;n++;area+=fa;boxes.push([fa,o.position.y-hh/2]);if(t>top)top=t});
+ var minB=boxes.reduce(function(m,b){return Math.min(m,b[1])},1e9);boxes.forEach(function(b){if(b[1]<minB+1)vol+=b[0]});
+ var fl=top?Math.max(1,Math.round(top/3.1)):0,units=0;
+ if(RESK[kind]){var U=UNITK[kind];units=U?Math.max(1,Math.round(U(fl||1))):Math.max(1,Math.round(vol*fl*.8/75))}
+ return {floors:fl,foot:Math.round(area),units:units}}
+var _parcel=parcel;
+parcel=function(kind,x,z,yaw,w,d){_parcel(kind,x,z,yaw,w,d);var p=PARCELS[PARCELS.length-1],m=kind==='parking'?{floors:0,foot:0,units:0}:measureLot(LASTGP,kind,w,d);LASTGP=null;p.floors=m.floors;p.foot=m.foot;p.units=m.units};
+var HOODN={center:['מרכז העיר'],gov:['קריית הממשלה','המרכז האזרחי'],shikun:['שיכון ותיקים','נווה עמל','שיכון העממי','גבעת העלייה','קריית חיים','שיכון ב׳'],
+ villa:['נווה אלונים','גבעת האלה','צמרת הגבעה','נווה זית','גני השקמה'],garden:['גני העיר','נאות הגנים','רמת הגפן','שכונת הוותיקים'],
+ newPlan:['רמת הנוף','נאות השדה','מורדות הגבעה','נווה הדרים'],newT:['העיר החדשה','רובע הצפון','מגדלי הפארק','רמת המגדלים'],
+ ind:['אזור התעשייה','אזור התעשייה הישן'],emp:['פארק התעסוקה','מתחם ההייטק'],tour:['מתחם המלונות','מתחם הנופש'],green:['הפארק העירוני','פארק הנחל','החורשה']};
+var STNAMES=['הרצל','ויצמן','ז׳בוטינסקי','בן גוריון','רוטשילד','הנשיא','סוקולוב','ביאליק','אחד העם','טרומפלדור','הגפן','התאנה','הזית','הרימון','האלה','השקד','הדקל','הברוש','האורן','הנרקיס','הכלנית','הרקפת','החצב','האירוס','הדולב','האשל','התמר','ההדסים','השיטה','הערבה','יהודה הלוי','רש״י','הרמב״ם','שבזי','חנה סנש','אלכסנדר זייד','רחל המשוררת','לאה גולדברג','נתן אלתרמן','דבורה בארון','הפלמ״ח','ההגנה','הגבורה','המייסדים','החלוצים','הנביאים','הגליל','הנגב','הירדן','הכרמל','התבור','המעיין','הנחל','הגבעה','הפרדס','הכורמים','הקוצרים','הזורעים','השומר','המכבים'];
+var RDNAMES=['שדרות העצמאות','שדרות ירושלים','דרך השלום','שדרות הנשיאים','דרך המלך','שדרות הציונות','דרך הנחל','שדרות רבין'];
+function nameCity(){var used={};REG.forEach(function(r){var pool=HOODN[r.type]||['שכונה'],nm=null;for(var i=0;i<pool.length;i++){if(!used[pool[i]]){nm=pool[i];break}}if(!nm){var b=pool[0],c=2;while(used[b+' '+c])c++;nm=b+' '+c}used[nm]=1;r.name=nm});
+ var sp=STNAMES.slice().sort(function(){return Math.random()-.5});STREETS.forEach(function(st,i){st.name=sp[i]||('רחוב '+(i+1))});
+ var ri=0;ROADS.forEach(function(r){r.name=r.kind==='hwy'?'כביש אזורי':(RDNAMES[ri++]||('שדרה '+ri))})}
+function nearestStreet(x,z){var best=null,bd=1e18;function scan(list){list.forEach(function(st){if(st.kind==='hwy')return;for(var i=0;i<st.pts.length;i++){var dx=st.pts[i][0]-x,dz=st.pts[i][1]-z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=st}}})}scan(STREETS);scan(ROADS);return best?best.name:''}
+function parcelFinish(){PARCELS.forEach(function(p,i){p.id=i+1;p.zone=KZ[p.kind]||null;p.use=p.zone?USEOF[p.zone]:null;p.area=Math.round(p.w*p.d);
+  var k=ci(p.x,p.z),v=k>=0?RAST0[k]:-1;if(v<0){var bd=1e18;REG.forEach(function(r){var dd=(r.cx-p.x)*(r.cx-p.x)+(r.cz-p.z)*(r.cz-p.z);if(dd<bd){bd=dd;v=r.id}})}p.rid=v>=0?v:null;p.street=nearestStreet(p.x,p.z);
+  var c=Math.cos(p.yaw),sn=Math.sin(p.yaw);p.corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(function(o){var u=o[0]*p.w/2,vv=o[1]*p.d/2;return [Math.round((p.x+u*c+vv*sn)*10)/10,Math.round((p.z-u*sn+vv*c)*10)/10]})})}
+// plain data for the game: no three.js objects inside
+function cityModel(){var P=PARCELS.map(function(p){return {id:p.id,kind:p.kind,zone:p.zone,zoneName:p.zone?ZN[p.zone][0]:'',use:p.use,vacant:!!p.vacant,allowed:p.vacant?(VNAME[p.zone]||''):'',x:Math.round(p.x*10)/10,z:Math.round(p.z*10)/10,yaw:p.yaw,w:p.w,d:p.d,area:p.area,floors:p.floors||0,units:p.units||0,foot:p.foot||0,rid:p.rid,hood:p.rid!=null&&REG[p.rid]?REG[p.rid].name:'',street:p.street,corners:p.corners}});
+ var T={parcels:P.length,units:0,vacant:0,byZone:{}};P.forEach(function(p){T.units+=p.units;if(p.vacant)T.vacant++;var z=p.zone||'other',b=T.byZone[z]=T.byZone[z]||{n:0,area:0,units:0};b.n++;b.area+=p.area;b.units+=p.units});
+ return {name:document.querySelector('#cityname b')?document.querySelector('#cityname b').textContent:'',style:CSTYLE,center:CENTER,half:HALF,
+  hoods:REG.map(function(r){return {id:r.id,name:r.name,type:r.type,area:Math.round(r.area),x:Math.round(r.cx),z:Math.round(r.cz)}}),
+  streets:STREETS.map(function(st){return {name:st.name,pts:st.pts.filter(function(_,i){return i%3===0}).map(function(q){return [Math.round(q[0]),Math.round(q[1])]})}}),
+  parcels:P,totals:T}}
 function makeTaba(){if(TABA){S.remove(TABA);TABA.material.map.dispose();TABA.geometry.dispose();TABA=null}
  var N2=2048,K=N2/(2*HALF),cv=document.createElement('canvas');cv.width=cv.height=N2;var g=cv.getContext('2d'),used={};var X=function(x){return (x+HALF)*K},Z=function(z){return (z+HALF)*K};
  // every neighbourhood carries its base designation; lawns between buildings belong to it
@@ -1063,7 +1098,7 @@ function build(){clearCity();GZR=null;PADS=[];PADIX=null;GH=[];var cty=CITIES[Ma
  BND=[25+rnd()*30,rnd()*6.28,15+rnd()*20,rnd()*6.28];CENTER=[(rnd()-.5)*40,(rnd()-.5)*40];CITYHALL=null;
  HILLS=[];var nh=26+Math.floor(rnd()*10);for(var i=0;i<nh;i++)HILLS.push([(rnd()-.5)*HALF*1.7,(rnd()-.5)*HALF*1.7,18+rnd()*30,2.5+rnd()*(CSTYLE==='hills'?5:3)]);
  arterials();rasterize();assignTypes(cty);reserveLots();localStreets();makeMasks();
- PLACED={};FOOTS=[];CURFOOT=null;PARCELS=[];VACANT=[];shrubs=[];piles=[];placePond();makeGround();drawArterials();drawStreets();placeBuildings();drawPaths();makeMasks2();resnap();cityTerrain();window.__pads=padWorks();decorateVacant();makeTaba();window.__dbg={REG:REG,STREETS:STREETS,PLACED:PLACED,HOMES:HOMES,SCHOOLS:SCHOOLS,FITS:fits,BLDS:function(){return BLDS},DEAD:function(){return DEAD},PONDS:function(){return PONDS},VACANT:function(){return VACANT},TREESOUT:function(){return TREESOUT},trees:function(){return trees},FOOTS:function(){return FOOTS},cars:function(){return cars},buses:function(){return buses},pose:function(v){lanePose(v);return [_p.x,_p.y,_p.z]},cell:function(x,z){var k=ci(x,z);return k<0?null:RAST0[k]},occ:function(x,z){var k=ci(x,z);return k<0?0:OCC[k]},inCity:inCity,H:H,HB:HB,GZ:GZ,PADS:function(){return PADS},padAt:padAt,JUNC:JUNC,ROADS:ROADS};
+ PLACED={};FOOTS=[];CURFOOT=null;PARCELS=[];VACANT=[];shrubs=[];piles=[];placePond();makeGround();drawArterials();drawStreets();placeBuildings();drawPaths();makeMasks2();resnap();nameCity();parcelFinish();cityTerrain();window.__pads=padWorks();decorateVacant();makeTaba();window.cityModel=cityModel;window.__dbg={REG:REG,STREETS:STREETS,PLACED:PLACED,HOMES:HOMES,SCHOOLS:SCHOOLS,FITS:fits,BLDS:function(){return BLDS},DEAD:function(){return DEAD},PONDS:function(){return PONDS},VACANT:function(){return VACANT},TREESOUT:function(){return TREESOUT},trees:function(){return trees},FOOTS:function(){return FOOTS},cars:function(){return cars},buses:function(){return buses},pose:function(v){lanePose(v);return [_p.x,_p.y,_p.z]},cell:function(x,z){var k=ci(x,z);return k<0?null:RAST0[k]},occ:function(x,z){var k=ci(x,z);return k<0?0:OCC[k]},inCity:inCity,H:H,HB:HB,GZ:GZ,PADS:function(){return PADS},padAt:padAt,JUNC:JUNC,ROADS:ROADS};
  buildRegion(cty);plantForest();plantScrub();makeVehicles();makeSmoke();makeACs();makePeople();applyTime(TIME);linearize();bake()}
 
 // ---------- the city ----------
@@ -1459,7 +1494,7 @@ var TIME='day',TIMES={day:{bg:['#7fb6e6','#dcebf6'],sun:[0xffeccc,1.3],hemi:.55,
  dusk:{bg:['#34477a','#f4a25a'],sun:[0xffa968,1.05],hemi:.3,amb:.06,pos:[170,50,-50],exp:1,lamps:.5,win:.45,fog:0xd39a70},
  night:{bg:['#050c19','#16294b'],sun:[0x8aa6ff,.09],hemi:.05,amb:.015,pos:[-60,140,90],exp:.95,lamps:1,win:1,fog:0x0c1830}};
 function applyTime(k){TIME=k;var t=TIMES[k];sun.position.set(t.pos[0]*1.6,t.pos[1]*1.6,t.pos[2]*1.6);if(S.background&&S.background.dispose)S.background.dispose();S.background=canv(4,256,function(g,w,h){var gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,t.bg[0]);gr.addColorStop(1,t.bg[1]);g.fillStyle=gr;g.fillRect(0,0,w,h)});
- S.fog=new THREE.Fog(t.fog,1400,3600);S.fog.color.convertSRGBToLinear();sun.color.setHex(t.sun[0]);sun.intensity=t.sun[1];sun.position.set(t.pos[0],t.pos[1],t.pos[2]);hemi.intensity=t.hemi;R.toneMappingExposure=t.exp;AMB.intensity=t.amb==null?.1:t.amb;
+ S.fog=new THREE.Fog(t.fog,1850,4700);S.fog.color.convertSRGBToLinear();sun.color.setHex(t.sun[0]);sun.intensity=t.sun[1];sun.position.set(t.pos[0],t.pos[1],t.pos[2]);hemi.intensity=t.hemi;R.toneMappingExposure=t.exp;AMB.intensity=t.amb==null?.1:t.amb;
  emissiveMats.forEach(function(m){m.emissiveIntensity=t.win*.95});M.bulb.color.setHex(t.lamps?0xffe2a0:0x9aa0a6).convertSRGBToLinear();
  ['day','dusk','night'].forEach(function(x){document.getElementById('t-'+x).setAttribute('aria-pressed',String(x===k))})}
 // ---------- camera moves ----------
