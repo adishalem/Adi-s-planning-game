@@ -940,7 +940,9 @@ function cityModel(){var P=PARCELS.map(function(p){return {id:p.id,kind:p.kind,z
  var T={parcels:P.length,units:0,vacant:0,byZone:{}};P.forEach(function(p){T.units+=p.units;if(p.vacant)T.vacant++;var z=p.zone||'other',b=T.byZone[z]=T.byZone[z]||{n:0,area:0,units:0};b.n++;b.area+=p.area;b.units+=p.units});
  return {name:document.querySelector('#cityname b')?document.querySelector('#cityname b').textContent:'',style:CSTYLE,center:CENTER,half:HALF,
   hoods:REG.map(function(r){return {id:r.id,name:r.name,type:r.type,area:Math.round(r.area),x:Math.round(r.cx),z:Math.round(r.cz)}}),
-  streets:STREETS.map(function(st){return {name:st.name,pts:st.pts.filter(function(_,i){return i%3===0}).map(function(q){return [Math.round(q[0]),Math.round(q[1])]})}}),
+  streets:STREETS.map(function(st){return {name:st.name,half:st.half,pts:st.pts.filter(function(_,i,a){return i%3===0||i===a.length-1}).map(function(q){return [Math.round(q[0]),Math.round(q[1])]})}}).concat(ROADS.filter(function(r){return r.kind!=='hwy'}).map(function(r){return {name:r.name,half:r.half,main:true,pts:r.pts.filter(function(_,i,a){return i%3===0||i===a.length-1}).map(function(q){return [Math.round(q[0]),Math.round(q[1])]})}})),
+  hwy:ROADS.filter(function(r){return r.kind==='hwy'}).map(function(r){return {half:r.half,pts:r.pts.filter(function(_,i,a){return i%3===0||i===a.length-1}).map(function(q){return [Math.round(q[0]),Math.round(q[1])]})}}),
+  boundary:(function(){var b=[];for(var a=0;a<360;a+=3){var t=a/180*Math.PI,r=boundaryR(t);b.push([Math.round(CENTER[0]+Math.cos(t)*r),Math.round(CENTER[1]+Math.sin(t)*r)])}return b})(),
   parcels:P,totals:T}}
 function makeTaba(){if(TABA){S.remove(TABA);TABA.material.map.dispose();TABA.geometry.dispose();TABA=null}
  var N2=2048,K=N2/(2*HALF),cv=document.createElement('canvas');cv.width=cv.height=N2;var g=cv.getContext('2d'),used={};var X=function(x){return (x+HALF)*K},Z=function(z){return (z+HALF)*K};
@@ -1743,7 +1745,9 @@ function drawPeople(t){if(!PM)return;FRAME++;
 function drawChars(){}
 function resetChars(){}
 
-// =================== building lab: every building type in rows by group; click one to restyle it, or design a new one ===================
+if(/[?&]embed=1/.test(location.search)){var sd=parseInt((location.search.match(/seed=(\d+)/)||[])[1],10)||1,s0=sd%2147483647||1,orig=Math.random;Math.random=function(){s0=s0*16807%2147483647;return (s0-1)/2147483646};
+ try{build();var M=cityModel();M.seed=sd;parent.postMessage({type:'cityModel',model:M},'*')}catch(e){parent.postMessage({type:'cityError',msg:String(e&&e.message||e)},'*')}finally{Math.random=orig}}
+else{// =================== building lab: every building type in rows by group; click one to restyle it, or design a new one ===================
 var BLIST=[
  ['שיכונים',[['shikun','שיכון ותיק, 4 קומות'],['shikun3','שיכון, 3 קומות'],['shikunPil','שיכון על עמודים'],['shikunL','שיכון בצורת ר׳'],['shikunTrain','שיכון רכבת, 8 קומות']]],
  ['מגורים',[['villa','בית צמוד קרקע'],['garden','בניין בשכונת גנים'],['bauhaus','בניין בסגנון הבינלאומי'],['modern','בניין מגורים, 5 עד 8 קומות'],['tower','מגדל מגורים'],['vat','מגדל מעל קומת מסחר'],['vatTwin','שני מגדלים מעל מסחר']]],
@@ -1849,7 +1853,7 @@ function LABBinit(){swatches('ed-walls','wall',true);swatches('nb-walls','nwall'
  R.domElement.addEventListener('pointerup',function(e){if(!_pd||Math.hypot(e.clientX-_pd[0],e.clientY-_pd[1])>5)return;var o=pickAt(e);if(o&&o.userData.bp)selectB(o.userData.bp);else if(o&&o.userData.isNew){selectB(null);nv('ed-new').scrollIntoView({block:'nearest'})}});
  drawSaved();labBuildings()}
 
-loadChars();LABBinit();requestAnimationFrame(loop);
+loadChars();LABBinit();requestAnimationFrame(loop);}
 window.__city3d={S:S,R:R,sp:function(d){stepPeople(d)},dp:function(t){drawPeople(t)},mv:function(d){moveVehicles(d)},build:build,applyTime:applyTime,frame:frame,flyTo:flyTo,cam:cam,ctl:ctl,PPL:function(){return PPL},setClock:function(m){CLOCK=m},G:function(){return G}};
 })();
 </script>
