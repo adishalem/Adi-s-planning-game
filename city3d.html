@@ -125,7 +125,7 @@ function wpos(x,y){return [(x-N/2+.5)*T,(y-N/2+.5)*T]}
 var cv=document.getElementById('c'),R;
 try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true})}catch(e){fail('הדפדפן הזה לא תומך בתלת ממד (WebGL).');return}
 R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;
-var S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.5,2700);cam.position.set(740,620,790);
+var S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,2,2700);cam.position.set(740,620,790);
 var ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=false;ctl.rotateSpeed=.55;ctl.zoomSpeed=.8;ctl.panSpeed=.8;ctl.keyPanSpeed=24;if(ctl.listenToKeyEvents)ctl.listenToKeyEvents(window);ctl.maxPolarAngle=1.42;ctl.minDistance=6;ctl.maxDistance=2250;ctl.screenSpacePanning=false;
 var hemi=new THREE.HemisphereLight(0xcfe6ff,0x6b5a3e,.55);S.add(hemi);
 var sun=new THREE.DirectionalLight(0xfff1d6,1.25);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);var sc=sun.shadow.camera;sc.left=-630;sc.right=630;sc.top=630;sc.bottom=-630;sc.near=10;sc.far=2400;sun.shadow.bias=-.0005;sun.shadow.normalBias=.3;S.add(sun);S.add(sun.target);
@@ -1246,10 +1246,11 @@ function zAtX(r,x){var best=1e9,z=0;r.pts.forEach(function(p){var d=Math.abs(p[0
 function setVeh(v,m){var t=VT[v.type];t.body.setMatrixAt(v.ti,m);t.glass.setMatrixAt(v.ti,m);var W=WHEELS[v.type],hw=CARW[v.type]/2+.02;
  for(var j=0;j<4;j++){if(m===ZERO){wheelIM.setMatrixAt(v.k*4+j,ZERO);continue}_l.multiplyMatrices(m,_t.makeTranslation(W[j>>1],0,(j&1?1:-1)*hw));wheelIM.setMatrixAt(v.k*4+j,_l)}}
 // place a vehicle on its lane: along the curve, right-hand traffic, swinging round roundabout islands, up onto the highway bridges
-function lanePose(v){var r=v.r,p=pAt(r.pts,r.cum,v.pos),t=tanAt(r.pts,p[2]),lane=laneOff(r,v.big),bump=0;
- for(var i=0;i<r.j.length;i++){var e=r.j[i];if(e.J.type!=='round'||!e.J.ri)continue;var d=v.pos-e.s,R=e.J.ri+5;if(Math.abs(d)<R){var need=(e.J.ri+2.2)*Math.sqrt(1-(d/R)*(d/R));bump=Math.max(bump,need-lane)}}
- var off=v.dir*(lane+Math.max(0,bump)),y=(r.kind==='hwy'?hwyY(v.pos):0)+.05+(r.kind==='hwy'?.12:0);_p.set(p[0]-t[1]*off,0,p[1]+t[0]*off);_p.y=y+GZ(_p.x,_p.z);
- var hx=t[0]*v.dir,hz=t[1]*v.dir;_q.setFromAxisAngle(_y,Math.atan2(-hz,hx))}
+function laneXY(v,pos){var r=v.r,p=pAt(r.pts,r.cum,pos),t=tanAt(r.pts,p[2]),lane=laneOff(r,v.big),bump=0;
+ for(var i=0;i<r.j.length;i++){var e=r.j[i];if(e.J.type!=='round'||!e.J.ri)continue;var d=pos-e.s,R=e.J.ri+5;if(Math.abs(d)<R){var need=(e.J.ri+2.2)*Math.sqrt(1-(d/R)*(d/R));bump=Math.max(bump,need-lane)}}
+ var off=v.dir*(lane+Math.max(0,bump));return [p[0]-t[1]*off,p[1]+t[0]*off,t[0],t[1]]}
+function lanePose(v){var r=v.r,L=r.cum[r.cum.length-1],a=laneXY(v,v.pos),p2=Math.max(0,Math.min(L,v.pos+v.dir*1.6)),b=laneXY(v,p2),y=(r.kind==='hwy'?hwyY(v.pos):0)+.05+(r.kind==='hwy'?.12:0);
+ _p.set(a[0],0,a[1]);_p.y=y+GZ(_p.x,_p.z);var hx=b[0]-a[0],hz=b[1]-a[1];if(hx*hx+hz*hz<1e-4){hx=a[2]*v.dir;hz=a[3]*v.dir}_q.setFromAxisAngle(_y,Math.atan2(-hz,hx))}
 function stepLane(list,dt,rush){if(!list.length)return;var dir=list[0].dir,L=list[0].r.cum[list[0].r.cum.length-1];list.sort(function(a,b){return (b.pos-a.pos)*dir});
  for(var i=0;i<list.length;i++){var v=list[i],sp=v.vmax*(v.big?1:rush),want=v.pos+dir*sp*dt;
   if(v.big&&v.stop>0){v.stop-=dt;want=v.pos}else if(v.big&&Math.random()<dt*.03){var pp=pAt(v.r.pts,v.r.cum,v.pos);if(inCity(pp[0],pp[1]))v.stop=4}
@@ -1315,7 +1316,7 @@ function toMainRoad(h){var sw=sidewalkOf(h.st,h.sd),i0=nearestIdx(sw,h.door[0],h
  var e=(kb>=0&&RAST0[kb]===-2)&&!(ka>=0&&RAST0[ka]===-2)?sw.length-1:(ka>=0&&RAST0[ka]===-2)?0:(i0<sw.length/2?0:sw.length-1);return [h.door].concat(slice2(sw,i0,e))}
 function makePeople(){resetChars();PPL=[];DOGS=[];
  LANES.forEach(function(l){if(l.length<6)return;var n=Math.max(1,Math.round(l.length*3/70));for(var q=0;q<n;q++){var si=Math.floor(Math.random()*(l.length-1)),lp=person({kind:'lane',lane:l,path:l.slice(si),x:l[si][0],z:l[si][1],st:'walk',v:1.1+Math.random()*.4});if(chance(.12))lp.stroller=true;else if(chance(.16))DOGS.push({owner:lp,col:pick(DOGC),s:.7+Math.random()*.5})}});
- ROADS.forEach(function(r){if(r.kind==='hwy')return;[1,-1].forEach(function(sd){pieces(offsetPts(r.pts,sd*(r.half+r.sw/2)),r.cum,function(p){return !inCity(p[0],p[1])}).forEach(function(l){var n=Math.round(l.length*6/60);for(var q=0;q<n;q++){var si=Math.floor(Math.random()*(l.length-1));person({kind:'lane',lane:l,path:l.slice(si),x:l[si][0],z:l[si][1],st:'walk',v:1.1+Math.random()*.5})}
+ ROADS.forEach(function(r){if(r.kind==='hwy')return;var jz=function(c){return r.j.some(function(e){var o=ROADS[e.J.a===r.id?e.J.b:e.J.a],R0=e.J.type==='round'?(e.J.ri||8)+11:(o?o.half+(o.sw||0):6)+3;return Math.abs(c-e.s)<R0})};[1,-1].forEach(function(sd){pieces(offsetPts(r.pts,sd*(r.half+r.sw/2)),r.cum,function(p,c){return !inCity(p[0],p[1])||jz(c)}).forEach(function(l){var n=Math.round(l.length*6/60);for(var q=0;q<n;q++){var si=Math.floor(Math.random()*(l.length-1));person({kind:'lane',lane:l,path:l.slice(si),x:l[si][0],z:l[si][1],st:'walk',v:1.1+Math.random()*.5})}
    if(l.length>30&&chance(.6)){var e2=offsetPts(l,-sd*(r.sw/2+.8)),s3=Math.floor(Math.random()*(e2.length-1));person({kind:'lane',scoot:true,o:outfit('scoot'),lane:e2,path:e2.slice(s3),x:e2[s3][0],z:e2[s3][1],st:'walk',v:5+Math.random()*2})}})})});
  var schools=SCHOOLS.filter(function(s){return !s.gan}),gans=SCHOOLS.filter(function(s){return s.gan});
  HOMES.forEach(function(h){var near=function(list){var b=null,bd=1e18;list.forEach(function(s){var d=Math.hypot(s.cx-h.cx,s.cz-h.cz)+(s.rid===h.rid?0:200);if(d<bd){bd=d;b=s}});return b};
