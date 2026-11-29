@@ -631,7 +631,7 @@ function inLot(x,z,yaw,k,fn){var gp=new THREE.Group(),y0=GZ(x,z);gp.userData.pad
  for(i=L[8];i<WANDER.length;i++){var v=WANDER[i],w5=W(v.cx,v.cz);v.cx=w5[0];v.cz=w5[1];v.r0*=k;v.r1*=k;v.anc=null}
  MYF.forEach(function(f){var w=W(f.px,f.pz);FOOTS.push({x:w[0],z:w[1],yaw:yaw,w:f.w*k,d:f.d*k})});
  for(i=L[9];i<smokeSources.length;i++){var m=smokeSources[i],w6=W(m[0],m[2]);m[0]=w6[0];m[2]=w6[1];m[1]+=y0;m[3]=null}
- return gp}
+ gp.userData.k=k;LASTGP=gp;return gp}
 // ---------- real-size buildings ----------
 var STY={shikun:{wall:'#e3d6bd',glass:'#5d7287',shutter:'#d8d2c4',balcony:true,ac:true,laundry:true},stone:{wall:'#dcc9a0',glass:'#5d6b78',shutter:'#7a8a6a',balcony:true},white:{wall:'#f2efe8',glass:'#6f8a9e',balcony:true},
  modern:{wall:'#f1ece2',glass:'#6f93ad',balcony:true,ac:true},tower:{wall:'#f4f0e8',glass:'#7499b3',balcony:true},comm:{wall:'#eadfca',glass:'#6b8396',shops:true,ac:true},office:{wall:'#a9bccb',glass:'#3f6d8f'}};
@@ -864,6 +864,40 @@ var KZ={villa:'a',garden:'b',bauhaus:'b',shikun:'b',shikun3:'b',shikunPil:'b',sh
  office:'emp',factory:'ind',warehouse:'ind',hotel:'tour',schoolBig:'pub',schoolSmall:'pub',special:'pub',gan:'pub',ganYaar:'pub',hall:'pub',gov:'pub',park:'open',play:'open',sports:'sport',parking:'park'};
 var RZN={villa:'a',garden:'b',shikun:'b',newPlan:'c',newT:'d',center:'mix',gov:'mix',ind:'ind',emp:'emp',tour:'tour',green:'open'};
 function parcel(kind,x,z,yaw,w,d){PARCELS.push({kind:kind,x:x,z:z,yaw:yaw,w:w,d:d});if(kind!=='parking')addPad(x,z,yaw,w,d)}
+
+// =================== parcel model: what the game will read ===================
+var LASTGP=null,RESK={villa:1,garden:1,bauhaus:1,shikun:1,shikun3:1,shikunPil:1,shikunTrain:1,shikunL:1,modern:1,vat:1,vatTwin:1,tower:1,comm:1,cafe:1};
+var USEOF={a:'res',b:'res',c:'res',d:'res',mix:'res',com:'com',emp:'ind',ind:'ind',tour:'tour',pub:'pub',open:'open',sport:'open',park:'road'};
+// measure the buildings of a lot from its facade boxes: top height gives floors, footprint times floors gives units
+function measureLot(gp,kind,w,d){var fac={};for(var key in FAC)fac[FAC[key].uuid]=1;var k=(gp&&gp.userData.k)||1,top=0,area=0,vol=0,n=0,boxes=[];
+ if(gp)gp.traverse(function(o){if(!o.isMesh||!o.geometry||!o.geometry.parameters)return;var mats=[].concat(o.material);if(!mats.some(function(m){return m&&fac[m.uuid]}))return;var P=o.geometry.parameters;if(!P.width||!P.height||!P.depth)return;
+  var sx=Math.abs(o.scale.x)*k,sz=Math.abs(o.scale.z)*k,hh=P.height*Math.abs(o.scale.y),fa=P.width*sx*P.depth*sz,t=o.position.y+hh/2;n++;area+=fa;boxes.push([fa,o.position.y-hh/2]);if(t>top)top=t});
+ var minB=boxes.reduce(function(m,b){return Math.min(m,b[1])},1e9);boxes.forEach(function(b){if(b[1]<minB+1)vol+=b[0]});
+ var fl=top?Math.max(1,Math.round(top/3.1)):0,units=0;
+ if(RESK[kind]){if(kind==='villa')units=Math.max(1,Math.round(w*d/450));else units=Math.max(1,Math.round(vol*Math.max(1,fl-(kind==='comm'||kind==='cafe'?1:0))*.8/75))}
+ return {floors:fl,foot:Math.round(area),units:units}}
+var _parcel=parcel;
+parcel=function(kind,x,z,yaw,w,d){_parcel(kind,x,z,yaw,w,d);var p=PARCELS[PARCELS.length-1],m=kind==='parking'?{floors:0,foot:0,units:0}:measureLot(LASTGP,kind,w,d);LASTGP=null;p.floors=m.floors;p.foot=m.foot;p.units=m.units};
+var HOODN={center:['מרכז העיר'],gov:['קריית הממשלה','המרכז האזרחי'],shikun:['שיכון ותיקים','נווה עמל','שיכון העממי','גבעת העלייה','קריית חיים','שיכון ב׳'],
+ villa:['נווה אלונים','גבעת האלה','צמרת הגבעה','נווה זית','גני השקמה'],garden:['גני העיר','נאות הגנים','רמת הגפן','שכונת הוותיקים'],
+ newPlan:['רמת הנוף','נאות השדה','מורדות הגבעה','נווה הדרים'],newT:['העיר החדשה','רובע הצפון','מגדלי הפארק','רמת המגדלים'],
+ ind:['אזור התעשייה','אזור התעשייה הישן'],emp:['פארק התעסוקה','מתחם ההייטק'],tour:['מתחם המלונות','מתחם הנופש'],green:['הפארק העירוני','פארק הנחל','החורשה']};
+var STNAMES=['הרצל','ויצמן','ז׳בוטינסקי','בן גוריון','רוטשילד','הנשיא','סוקולוב','ביאליק','אחד העם','טרומפלדור','הגפן','התאנה','הזית','הרימון','האלה','השקד','הדקל','הברוש','האורן','הנרקיס','הכלנית','הרקפת','החצב','האירוס','הדולב','האשל','התמר','ההדסים','השיטה','הערבה','יהודה הלוי','רש״י','הרמב״ם','שבזי','חנה סנש','אלכסנדר זייד','רחל המשוררת','לאה גולדברג','נתן אלתרמן','דבורה בארון','הפלמ״ח','ההגנה','הגבורה','המייסדים','החלוצים','הנביאים','הגליל','הנגב','הירדן','הכרמל','התבור','המעיין','הנחל','הגבעה','הפרדס','הכורמים','הקוצרים','הזורעים','השומר','המכבים'];
+var RDNAMES=['שדרות העצמאות','שדרות ירושלים','דרך השלום','שדרות הנשיאים','דרך המלך','שדרות הציונות','דרך הנחל','שדרות רבין'];
+function nameCity(){var used={};REG.forEach(function(r){var pool=HOODN[r.type]||['שכונה'],nm=null;for(var i=0;i<pool.length;i++){if(!used[pool[i]]){nm=pool[i];break}}if(!nm){var b=pool[0],c=2;while(used[b+' '+c])c++;nm=b+' '+c}used[nm]=1;r.name=nm});
+ var sp=STNAMES.slice().sort(function(){return Math.random()-.5});STREETS.forEach(function(st,i){st.name=sp[i]||('רחוב '+(i+1))});
+ var ri=0;ROADS.forEach(function(r){r.name=r.kind==='hwy'?'כביש אזורי':(RDNAMES[ri++]||('שדרה '+ri))})}
+function nearestStreet(x,z){var best=null,bd=1e18;function scan(list){list.forEach(function(st){if(st.kind==='hwy')return;for(var i=0;i<st.pts.length;i++){var dx=st.pts[i][0]-x,dz=st.pts[i][1]-z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=st}}})}scan(STREETS);scan(ROADS);return best?best.name:''}
+function parcelFinish(){PARCELS.forEach(function(p,i){p.id=i+1;p.zone=KZ[p.kind]||null;p.use=p.zone?USEOF[p.zone]:null;p.area=Math.round(p.w*p.d);
+  var k=ci(p.x,p.z),v=k>=0?RAST0[k]:-1;if(v<0){var bd=1e18;REG.forEach(function(r){var dd=(r.cx-p.x)*(r.cx-p.x)+(r.cz-p.z)*(r.cz-p.z);if(dd<bd){bd=dd;v=r.id}})}p.rid=v>=0?v:null;p.street=nearestStreet(p.x,p.z);
+  var c=Math.cos(p.yaw),sn=Math.sin(p.yaw);p.corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(function(o){var u=o[0]*p.w/2,vv=o[1]*p.d/2;return [Math.round((p.x+u*c+vv*sn)*10)/10,Math.round((p.z-u*sn+vv*c)*10)/10]})})}
+// plain data for the game: no three.js objects inside
+function cityModel(){var P=PARCELS.map(function(p){return {id:p.id,kind:p.kind,zone:p.zone,zoneName:p.zone?ZN[p.zone][0]:'',use:p.use,vacant:!!p.vacant,allowed:p.vacant?(VNAME[p.zone]||''):'',x:Math.round(p.x*10)/10,z:Math.round(p.z*10)/10,yaw:p.yaw,w:p.w,d:p.d,area:p.area,floors:p.floors||0,units:p.units||0,foot:p.foot||0,rid:p.rid,hood:p.rid!=null&&REG[p.rid]?REG[p.rid].name:'',street:p.street,corners:p.corners}});
+ var T={parcels:P.length,units:0,vacant:0,byZone:{}};P.forEach(function(p){T.units+=p.units;if(p.vacant)T.vacant++;var z=p.zone||'other',b=T.byZone[z]=T.byZone[z]||{n:0,area:0,units:0};b.n++;b.area+=p.area;b.units+=p.units});
+ return {name:document.querySelector('#cityname b')?document.querySelector('#cityname b').textContent:'',style:CSTYLE,center:CENTER,half:HALF,
+  hoods:REG.map(function(r){return {id:r.id,name:r.name,type:r.type,area:Math.round(r.area),x:Math.round(r.cx),z:Math.round(r.cz)}}),
+  streets:STREETS.map(function(st){return {name:st.name,pts:st.pts.filter(function(_,i){return i%3===0}).map(function(q){return [Math.round(q[0]),Math.round(q[1])]})}}),
+  parcels:P,totals:T}}
 function makeTaba(){if(TABA){S.remove(TABA);TABA.material.map.dispose();TABA.geometry.dispose();TABA=null}
  var N2=2048,K=N2/(2*HALF),cv=document.createElement('canvas');cv.width=cv.height=N2;var g=cv.getContext('2d'),used={};var X=function(x){return (x+HALF)*K},Z=function(z){return (z+HALF)*K};
  // every neighbourhood carries its base designation; lawns between buildings belong to it
@@ -1038,7 +1072,7 @@ function build(){clearCity();GZR=null;PADS=[];PADIX=null;GH=[];var cty=CITIES[Ma
  BND=[25+rnd()*30,rnd()*6.28,15+rnd()*20,rnd()*6.28];CENTER=[(rnd()-.5)*40,(rnd()-.5)*40];CITYHALL=null;
  HILLS=[];var nh=26+Math.floor(rnd()*10);for(var i=0;i<nh;i++)HILLS.push([(rnd()-.5)*HALF*1.7,(rnd()-.5)*HALF*1.7,18+rnd()*30,2.5+rnd()*(CSTYLE==='hills'?5:3)]);
  arterials();rasterize();assignTypes(cty);reserveLots();localStreets();makeMasks();
- PLACED={};FOOTS=[];CURFOOT=null;PARCELS=[];VACANT=[];shrubs=[];piles=[];placePond();makeGround();drawArterials();drawStreets();placeBuildings();drawPaths();makeMasks2();resnap();cityTerrain();window.__pads=padWorks();decorateVacant();makeTaba();window.__dbg={REG:REG,STREETS:STREETS,PLACED:PLACED,HOMES:HOMES,SCHOOLS:SCHOOLS,FITS:fits,BLDS:function(){return BLDS},DEAD:function(){return DEAD},PONDS:function(){return PONDS},VACANT:function(){return VACANT},TREESOUT:function(){return TREESOUT},trees:function(){return trees},FOOTS:function(){return FOOTS},cars:function(){return cars},buses:function(){return buses},pose:function(v){lanePose(v);return [_p.x,_p.y,_p.z]},cell:function(x,z){var k=ci(x,z);return k<0?null:RAST0[k]},occ:function(x,z){var k=ci(x,z);return k<0?0:OCC[k]},inCity:inCity,H:H,HB:HB,GZ:GZ,PADS:function(){return PADS},padAt:padAt,JUNC:JUNC,ROADS:ROADS};
+ PLACED={};FOOTS=[];CURFOOT=null;PARCELS=[];VACANT=[];shrubs=[];piles=[];placePond();makeGround();drawArterials();drawStreets();placeBuildings();drawPaths();makeMasks2();resnap();nameCity();parcelFinish();cityTerrain();window.__pads=padWorks();decorateVacant();makeTaba();window.cityModel=cityModel;window.__dbg={REG:REG,STREETS:STREETS,PLACED:PLACED,HOMES:HOMES,SCHOOLS:SCHOOLS,FITS:fits,BLDS:function(){return BLDS},DEAD:function(){return DEAD},PONDS:function(){return PONDS},VACANT:function(){return VACANT},TREESOUT:function(){return TREESOUT},trees:function(){return trees},FOOTS:function(){return FOOTS},cars:function(){return cars},buses:function(){return buses},pose:function(v){lanePose(v);return [_p.x,_p.y,_p.z]},cell:function(x,z){var k=ci(x,z);return k<0?null:RAST0[k]},occ:function(x,z){var k=ci(x,z);return k<0?0:OCC[k]},inCity:inCity,H:H,HB:HB,GZ:GZ,PADS:function(){return PADS},padAt:padAt,JUNC:JUNC,ROADS:ROADS};
  buildRegion(cty);plantForest();plantScrub();makeVehicles();makeSmoke();makeACs();makePeople();applyTime(TIME);linearize();bake()}
 
 // ---------- the city ----------
