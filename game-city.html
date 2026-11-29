@@ -353,7 +353,7 @@ legend{font-size:.7rem;color:var(--muted);padding:0 4px;letter-spacing:var(--lbl
   .diffs{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
-</style>
+#rot-l,#rot-r,#tilt{display:none!important} .lotcard{border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;margin:0 0 10px} .lotcard b{display:block;margin-bottom:4px} .lotcard dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:.84rem} .lotcard dt{color:var(--muted)} .lotcard dd{margin:0}</style>
 
 <div class="stage"><canvas id="cv" aria-label="לוח העיר"></canvas></div>
 
@@ -809,7 +809,7 @@ function buildTiles(G){S.tiles=[];
    row.push(t)}S.tiles.push(row)}}
 function makeCity(city,flip,bal,q){if(CITYM){buildTilesFromModel(CITYM);S.border=0;RLINES=CITYM.streets.map(function(st,i){return {i:i}});CITYHALL=null;GOV=null}else{var g=null;for(var k=0;k<40&&!g;k++){var c=genRaw(city,flip);if(validRaw(c))g=c}if(!g)g=RAW;buildTiles(g)}S.city=city;
  each(function(t){if(t.built==='cityhall')CITYHALL=[t.x+.5,t.y+.5];if(t.built==='gov')GOV=[t.x+.5,t.y+.5]});
- if(!CITYHALL)CITYHALL=[N/2,N/2];if(!GOV)GOV=CITYHALL;genSlope(city);placeHeritage();var best=null,bd=1e9;each(function(t){if(t.use==='pub'&&!t.built&&t.x>=S.border){var d=Math.abs(t.x+.5-CITYHALL[0])+Math.abs(t.y+.5-CITYHALL[1]);if(d<bd){bd=d;best=t}}});S.tutPub=best?[best.x,best.y]:[9,3];
+ if(!CITYHALL)CITYHALL=hallFromModel();if(!GOV)GOV=CITYHALL;genSlope(city);placeHeritage();var best=null,bd=1e9;each(function(t){if(t.use==='pub'&&!t.built&&t.x>=S.border){var d=Math.abs(t.x+.5-CITYHALL[0])+Math.abs(t.y+.5-CITYHALL[1]);if(d<bd){bd=d;best=t}}});S.tutPub=best?[best.x,best.y]:[9,3];
  S.startHH=households();S.schoolBase=S.startHH-500*count('school')-220;S.ganBase=S.startHH-150*(count('gan')+count('modular'))-270;initInfra(q==null?.55:q);S.balAdj=0;S.balAdj=(bal||0)-opsFlow().net}
 function hallTile(){return tile(Math.floor(CITYHALL[0]),Math.floor(CITYHALL[1]))}
 function govTile(){return tile(Math.floor(GOV[0]),Math.floor(GOV[1]))}
@@ -836,7 +836,7 @@ function outBy(x,z){var B=CITYM.boundary,best=1e9;for(var i=0;i<B.length;i++){va
 function buildTilesFromModel(M){N=Math.ceil(2*M.half/TS);S.tiles=[];var parts={};M.parcels.forEach(function(p){parts[p.id]=p});
  for(var y=0;y<N;y++){var row=[];for(var x=0;x<N;x++){var wx=tW(x),wz=tW(y),t={x:x,y:y,use:'agri',built:null,floors:0,kind:null,project:null,fromPlan:false,occ:null,pid:null,st:null};
    var inside=inPoly(wx,wz,M.boundary);t.out=!inside&&outBy(wx,wz)>140;
-   var rd=-1,rdd=1e9;M.streets.forEach(function(st,i){var d=polyD(wx,wz,st.pts);if(d<st.half+3&&d<rdd){rdd=d;rd=i}});var hw=M.hwy.some(function(h){return polyD(wx,wz,h.pts)<h.half+3});
+   var rd=-1,rdd=1e9;M.streets.forEach(function(st,i){var d=polyD(wx,wz,st.pts);if(d<st.half+2&&d<rdd){rdd=d;rd=i}});var hw=M.hwy.some(function(h){return polyD(wx,wz,h.pts)<h.half+3});
    if(rd>=0||hw){t.use='road';t.st=rd>=0?rd:null}
    else{var p=null;for(var i=0;i<M.parcels.length;i++){if(inParcel(M.parcels[i],wx,wz)){p=M.parcels[i];break}}
     if(p)setFromParcel(t,p);else if(inside)t.use='open'}
@@ -872,6 +872,15 @@ function drawPlan(now){if(!PLV.fit){planFit();PLV.fit=true}var dpr=VIEW.d||windo
  if(S.sel){var st0=tile(S.sel.x,S.sel.y),fp0=st0&&st0.pid!=null?parcelTiles(st0.pid):[st0];fp0.forEach(function(t){if(!t)return;ctx.strokeStyle='#2fd0c7';ctx.lineWidth=3;ctx.strokeRect(v.x+t.x*ts+1.5,v.y+t.y*ts+1.5,ts-3,ts-3)})}
  // neighbourhood names
  ctx.font='600 13px Rubik, Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';CITYM.hoods.forEach(function(h){if(h.type==='green')return;var X=sx(h.x),Y=sz(h.z);ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.strokeText(h.name,X,Y);ctx.fillStyle='#16263a';ctx.fillText(h.name,X,Y)})}
+
+// city hall: the hall lot, else the centre neighbourhood, else the middle of the map
+function hallFromModel(){var M=CITYM,p=M.parcels.filter(function(q){return q.kind==='hall'})[0]||M.parcels.filter(function(q){return q.kind==='gov'})[0];if(p)return [(p.x+M.half)/TS,(p.z+M.half)/TS];var h=M.hoods.filter(function(q){return q.type==='center'})[0];if(h)return [(h.x+M.half)/TS,(h.z+M.half)/TS];return [N/2,N/2]}
+// the whole lot in the side panel: neighbourhood, street, designation, area, households
+function lotCard(){if(!CITYM||S.tool||!S.sel)return;var t=tile(S.sel.x,S.sel.y);if(!t||t.pid==null)return;var p=CITYM.parcels.filter(function(q){return q.id===t.pid})[0];if(!p)return;
+ var ts=parcelTiles(t.pid),hh=0;ts.forEach(function(u){hh+=units(u)});var P=document.getElementById('panel'),d=el('div','lotcard');d.appendChild(el('b',null,'מגרש '+p.id+(p.hood?', '+p.hood:'')));
+ var dl=el('dl');[['רחוב',p.street],['ייעוד',t.use!==ZUSE[p.zone]?USE[t.use]+' (שונה בתוכנית)':p.zoneName],['שטח',p.area.toLocaleString('he-IL')+' מ״ר'],hh?['משקי בית',hh.toLocaleString('he-IL')]:null].forEach(function(r){if(!r||!r[1])return;dl.appendChild(el('dt',null,r[0]));dl.appendChild(el('dd',null,String(r[1])))});d.appendChild(dl);P.insertBefore(d,P.firstChild)}
+// out-of-jurisdiction land closest to the blue line, for a boundary expansion
+function borderTiles(){var a=[];each(function(t){if(t.out&&t.use==='agri'){var d=outBy(tW(t.x),tW(t.y));if(d<330)a.push(t)}});return a}
 // ---------- level pool ----------
 var LV={
  gan:{tier:1,t:'גן ראשון',d:'לפתוח גן ילדים. מגרש חום כבר מחכה.',ty:['gan']},
@@ -897,7 +906,7 @@ function lvGoal(L){if(L.goal)return L.goal();var d=0;L.ty.forEach(function(k){d+
 var UNLOCK=[{k:'2',lv:0},{k:'3',lv:0},{k:'0',lv:1,t:'בנייה חדשה'},{k:'permits',lv:1,t:'רשות הרישוי'},{k:'1',lv:2,t:'התחדשות ושימור'},{k:'4',lv:2,t:'תשתיות ברחובות'},{k:'5',lv:3,t:'תוכנית מתאר והסמכה'},{k:'border',lv:3,t:'תחום שיפוט'}];
 function catOf(type){if(type==='border')return 'border';var i=GROUPS.findIndex(function(g){return g[1].indexOf(type)>=0});return i<0?null:String(i)}
 function levelCats(i){var L=LEVELS[i];if(!L)return [];var V=LV[L.id];if(L.id==='rezone')return ['0'];if(L.id==='balanced')return ['2'];if(!V||!V.ty)return [];return V.ty.map(catOf).filter(function(c){return c!=null})}
-function unlocked(k){if(k==='border'&&CITYM)return false;if(typeof S==='undefined'||!S||!S.projects||!LEVELS.length)return true;if(S.track==='pro'||S.allOpen)return true;var u=UNLOCK.filter(function(x){return x.k===k})[0];if(!u||S.level>=u.lv)return true;
+function unlocked(k){if(typeof S==='undefined'||!S||!S.projects||!LEVELS.length)return true;if(S.track==='pro'||S.allOpen)return true;var u=UNLOCK.filter(function(x){return x.k===k})[0];if(!u||S.level>=u.lv)return true;
  if(levelCats(S.level).indexOf(k)>=0)return true;if(k==='permits'&&(S.permits||[]).some(function(r){return !r.done}))return true;
  if(k!=='permits'&&S.projects.some(function(p){return !p.done&&catOf(p.type)===k}))return true;return false}
 function lockLevel(k){var u=UNLOCK.filter(function(x){return x.k===k})[0];return u?u.lv:0}
@@ -972,8 +981,8 @@ function chlChooser(){openModal({who:'תרחישים לכיתה',title:'בחרו
   build:function(mb){var g=el('div','chlgrid');CHL_ORDER.forEach(function(id){var C=CHL[id],b=el('button','chlcard');b.type='button';b.appendChild(el('b',null,C.t));b.appendChild(el('span','chlmeta',C.dur+', '+C.limit+' חודשי משחק'));b.appendChild(el('small',null,C.goal));b.appendChild(el('em',null,'מה לומדים: '+C.teach));
     b.addEventListener('click',function(){S.modal=null;document.getElementById('modal').hidden=true;startChallenge(id)});g.appendChild(b)});mb.appendChild(g)},
   options:[{label:'חזרה למסך הפתיחה',fx:function(){introModal()}}]})}
-function startChallenge(id){var C=CHL[id],D=DIFF.normal;S.diff=D;S.money=D.money;S.ops=D.ops;S._lm=D.money;S._lo=D.ops;S.crisisCd=999;S.demand=D.demand||1;S.reforms=[];applyTrack();
- var pool=CITIES.filter(function(c){return c.diff==='normal'}),city=pool[Math.floor(rnd()*pool.length)];makeCity(city,rnd()<.5,D.bal||0,D.q);S.twist=null;buildLevels();S.allOpen=true;S.cityName=city.name;
+function startChallenge(id){if(!CITYM){cityThen(function(){startChallenge(id)});return}var C=CHL[id],D=DIFF.normal;S.diff=D;S.money=D.money;S.ops=D.ops;S._lm=D.money;S._lo=D.ops;S.crisisCd=999;S.demand=D.demand||1;S.reforms=[];applyTrack();
+ var pool=CITIES.filter(function(c){return c.diff==='normal'}),city=pool[Math.floor(rnd()*pool.length)];makeCity(city,rnd()<.5,D.bal||0,D.q);S.twist=null;buildLevels();S.allOpen=true;S.cityName=CITYM?CITYM.name:city.name;
  S.chl={id:id,m0:S.month,limit:C.limit,over:false};C.setup();lvStart();S.log=[];log('תרחיש: '+C.t+'. '+C.goal,null);renderProducts();renderAll();
  openModal({who:'תרחיש לכיתה',title:C.t,text:C.goal,build:function(mb){var w=el('div','dbf');w.appendChild(el('p','dbp','מגבלת זמן: '+C.limit+' חודשי משחק. הזמן זז רק כשמריצים אותו, ואפשר להתקדם חודש אחד בכל פעם.'));w.appendChild(el('p','dbp','מה לומדים: '+C.teach));mb.appendChild(w)},options:[{label:'להתחיל',primary:true,fx:function(){}}]})}
 function chlLeft(){return S.chl?Math.max(0,S.chl.limit-(S.month-S.chl.m0)):0}
@@ -1243,9 +1252,9 @@ function startProject(){
  S.tool=null;S.site=null;S.just=null;S.sel={x:p.x,y:p.y};S.tamal=false;S.part=0;
  startStage(p);renderProducts();renderAll();
 }
-function borderBusy(){return S.border===0||S.projects.some(function(p){return p.type==='border'})}
+function borderBusy(){return (CITYM?!!S.bdone:S.border===0)||S.projects.some(function(p){return p.type==='border'})}
 function startBorder(){if(borderBusy())return;if(!unlocked('border')){lockedToast('border');return}if(busy()>=S.staff){toast('כל המתכננים עסוקים. אפשר לגייס עוד.','bad');return}
- var tl=[];each(function(t){if(t.x<S.border&&t.use==='agri')tl.push(t)});var mid=tile(1,8);tl.sort(function(a,b){return (a===mid?-1:0)-(b===mid?-1:0)});
+ var tl=[],mid;if(CITYM){tl=borderTiles();if(!tl.length){toast('אין שטח מתאים מחוץ לתחום השיפוט.','bad');return}tl.sort(function(a,b){return Math.hypot(a.x-CITYHALL[0],a.y-CITYHALL[1])-Math.hypot(b.x-CITYHALL[0],b.y-CITYHALL[1])});mid=tl[0]}else{each(function(t){if(t.x<S.border&&t.use==='agri')tl.push(t)});mid=tile(1,8);tl.sort(function(a,b){return (a===mid?-1:0)-(b===mid?-1:0)})}
  var p=newProject({type:'border',x:mid.x,y:mid.y,tiles:tl,stages:makeStages('border')});
  log('נפתח הליך להרחבת הקו הכחול מול משרד הפנים.');S.sel={x:mid.x,y:mid.y};startStage(p);renderProducts();renderAll()}
 function startAddon(t,type){if(!typeOpen(type)){lockedToast(catOf(type));return}if(busy()>=S.staff){toast('כל המתכננים עסוקים. אפשר לגייס עוד.','bad');return}
@@ -1275,7 +1284,7 @@ function complete0(p){
  if((p.tq||0)>=2){S.trust=clamp(S.trust+Math.min(3,Math.floor(p.tq/2)));log('המכרז האיכותי השתלם: ביצוע טוב, אמון עולה.','good')}
  if(p.type==='border'){p.tiles.forEach(function(t){t.project=null});
    var partial=p.claim==='partial'||(p.claim==='need'&&rnd()>0.45+S.relations/200);
-   S.border=partial?2:0;if(p.revShare)S.revShare+=0.1;S.done.border++;
+   if(CITYM){var cand=p.tiles.slice().sort(function(a,b){return outBy(tW(a.x),tW(a.y))-outBy(tW(b.x),tW(b.y))}),kk=partial?Math.ceil(cand.length/2):cand.length;cand.slice(0,kk).forEach(function(t){t.out=false});S.bdone=true}else S.border=partial?2:0;if(p.revShare)S.revShare+=0.1;S.done.border++;
    var nt=[];each(function(t){if(t.x>=S.border&&t.x<3)nt.push(t)});burst(nt,'#4cd3ff',40);
    log('הצו פורסם. '+(partial?'הוועדה אישרה רק חלק מהשטח: רצועה אחת עברה לעיר.':'כל השטח עבר לתחום השיפוט של העיר.')+(p.revShare?' בתמורה: חלוקת הכנסות עם המועצה האזורית, 0.1 מ׳ ₪ בחודש.':'')+' כדי לבנות בו, צריך עדיין תוכנית לשינוי ייעוד.','good');
    renderProducts();return}
@@ -2078,13 +2087,13 @@ function renderProducts(){renderLocks();var box=document.getElementById('plistp'
  if(S.cat!=='border')return;
  var B=TYPES.border,bo=true,bi=el('div','prod'+(bo?' open':''));var bh=el('button','prodh');bh.type='button';bh.id='prod-border';bh.setAttribute('aria-expanded',String(bo));
  var ba=el('div','art');ba.style.background='linear-gradient(135deg,#6aa8ff,#2f5fd0)';ba.innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>';bh.appendChild(ba);
- var bd=el('div');bd.appendChild(el('b',null,B.name));bd.appendChild(el('span',null,S.border===0?'הושלם':'תחום השיפוט, מול משרד הפנים'));bh.appendChild(bd);bh.appendChild(el('kbd',null,'0'));
+ var bd=el('div');bd.appendChild(el('b',null,B.name));bd.appendChild(el('span',null,(CITYM?!!S.bdone:S.border===0)?'הושלם':'תחום השיפוט, מול משרד הפנים'));bh.appendChild(bd);bh.appendChild(el('kbd',null,'0'));
  bh.addEventListener('click',function(){S.openProd=bo?null:'border';renderProducts()});bi.appendChild(bh);
  if(bo){var bb=el('div','prodb');bb.appendChild(el('p',null,B.blurb));var bc=el('div','chips');bc.appendChild(el('span','chip a',B.cost));bc.appendChild(el('span','chip c',B.time));bb.appendChild(bc);
    bb.appendChild(el('p',null,'השלבים:'));bb.appendChild(routeList(BORDER(),-1,null));
    var src=el('p',null,'מבוסס על דוח מבקר המדינה על הוועדות הגיאוגרפיות (2026): אין לוח זמנים מחייב לשלבים, ורק כרבע מהמנדטים שנפתחו מאז 2022 הסתיימו.');src.style.color='var(--muted)';bb.appendChild(src);
    var re=el('p',null,'מימוש: '+B.real);re.style.color='var(--green)';bb.appendChild(re);
-   var gb=el('button','cyanb',S.border===0?'תחום השיפוט כבר הורחב':borderBusy()?'ההליך כבר פתוח':'לפתוח הליך מול משרד הפנים');gb.type='button';gb.id='pick-border';gb.disabled=borderBusy();gb.addEventListener('click',startBorder);bb.appendChild(gb);bi.appendChild(bb)}
+   var gb=el('button','cyanb',(CITYM?!!S.bdone:S.border===0)?'תחום השיפוט כבר הורחב':borderBusy()?'ההליך כבר פתוח':'לפתוח הליך מול משרד הפנים');gb.type='button';gb.id='pick-border';gb.disabled=borderBusy();gb.addEventListener('click',startBorder);bb.appendChild(gb);bi.appendChild(bb)}
  box.appendChild(bi)}
 function selectTool(k){if(k&&S.tool!==k&&!typeOpen(k)){lockedToast(catOf(k));return}S.tool=S.tool===k?null:k;S.openProd=k;S.site=null;S.just=null;S.ch={};S.part=0;S.tamal=false;
  if(wide())S.cat=String(GROUPS.findIndex(function(g){return g[1].indexOf(k)>=0}));else if(S.tool)S.cat=null;showTab('plot',true);renderProducts();renderPanel()}
@@ -2205,8 +2214,8 @@ EV.owners=function(p){if(p.ownersAgree)return null;if(!S.ownersHard&&rnd()<0.5)r
 // ---------- conservation ----------
 var HERIT=[{k:'beitam',n:'בית העם הישן'},{k:'khan',n:'החאן העות׳מאני'},{k:'water',n:'מגדל המים'},{k:'station',n:'תחנת הרכבת הישנה'},{k:'school1',n:'בית הספר הראשון'},{k:'founders',n:'בית הראשונים'}];
 var HSTAT={none:'לא מוכרז לשימור. הבעלים יכולים לבקש להרוס אותו.',freeze:'פורסמה הודעה לפי סעיפים 77 ו-78: ההיתרים מוקפאים עד שתוכן תוכנית שימור.',listed:'ברשימת השימור של העיר.',plan:'מוגן בתוכנית שימור בתוקף.',restored:'שוקם ופתוח לציבור.'};
-function placeHeritage(){var H=shuf(HERIT.slice()),cand=[];each(function(t){if(t.x>=S.border&&!t.built&&t.use==='pub'){var d=Math.abs(t.x+.5-CITYHALL[0])+Math.abs(t.y+.5-CITYHALL[1]);if(d>=1&&d<=4)cand.push(t)}});
- shuf(cand);var want=rnd()<.5?3:2,n=0;for(var i=0;i<cand.length&&n<want;i++){var t=cand[i];if(cand.filter(function(u){return !u.built}).length<=2)break;t.built='heritage';t.kind=H[n].k;t.hname=H[n].n;t.hst='none';n++}}
+function placeHeritage(){var H=shuf(HERIT.slice()),cand=[];each(function(t){if(t.x>=S.border&&!t.built&&t.use==='pub'){var d=Math.abs(t.x+.5-CITYHALL[0])+Math.abs(t.y+.5-CITYHALL[1]);if(d>=1&&d<=(CITYM?18:4))cand.push(t)}});
+ shuf(cand);var want=rnd()<.5?3:2,n=0;for(var i=0;i<cand.length&&n<want;i++){var t=cand[i];if(cand.filter(function(u){return !u.built}).length<=2)break;t.built='heritage';t.kind=H[n].k;t.hname=H[n].n;t.hst='none';if(CITYM&&t.pid!=null)parcelTiles(t.pid).forEach(function(u){u.built='heritage';u.kind=t.kind;u.hname=t.hname;u.hst='none'});n++}}
 TYPES.hlist={name:'הכרזה על מבנה לשימור',f:true,size:[1,1],use:'pub',onlyBuilt:'heritage',siteOk:function(t){return !t.hst||t.hst==='none'||t.hst==='freeze'},
  badSite:'הכרזה אפשרית על מבנה היסטורי שעוד לא מוגן. המבנים ההיסטוריים הם בנייני האבן עם הקשתות, ליד העירייה.',pickLabel:'לבחור מבנה היסטורי על הלוח',
  route:'מסלול: תיק תיעוד, הוועדה לשימור אתרים, ואז רשימת השימור או תוכנית שימור.',cost:'כ-0.5 מ׳ ₪',time:'חצי שנה עד שנתיים',real:'המבנה מוגן מהריסה. אחר כך אפשר לשקם אותו ולתת לו שימוש חדש.',
@@ -2408,7 +2417,7 @@ function reformLab(){var sel=REF_SEL.slice();
 
 // ---------- save and continue ----------
 var SAVEKEY='hufkeda-city-save',SKIPK={modal:1,modalQ:1,inbox:1,fx:1,tool:1,site:1,just:1,hover:1,lastDoneTile:1,twist:1,diff:1,city:1,permits:1,projects:1,tiles:1};
-function saveGame(){try{if(CITYM)return;if(!S||S.chl||S.over||!S.city||!S.diff||!S.cityName)return;var o={v:1};
+function saveGame(){try{if(CITYM)S.citySeed=CITYSEED;if(!S||S.chl||S.over||!S.city||!S.diff||!S.cityName)return;var o={v:1};
  for(var k in S){if(SKIPK[k]||typeof S[k]==='function')continue;o[k]=S[k]}
  o.diffKey=Object.keys(DIFF).filter(function(k){return DIFF[k]===S.diff})[0]||'normal';o.cityId=S.city.id;o.twistId=S.twist?S.twist.id:null;o.levels=LEVELS.map(function(L){return L.id});
  o.tiles=S.tiles.map(function(r){return r.map(function(t){var c={};for(var k in t){if(k!=='project'&&k!=='_done')c[k]=t[k]}return c})});
@@ -2435,7 +2444,7 @@ function loadGame(){var o=peekSave();if(!o)return false;
  renderProducts();renderAll();return true}
 function contBtn(box){var o=peekSave();if(!o)return;var b=el('button','reflab cont');b.type='button';b.id='continue';
  b.appendChild(el('b',null,'להמשיך את המשחק השמור'));b.appendChild(el('small',null,(o.cityName||'')+', '+MONTHS[o.month%12]+' '+(2027+Math.floor(o.month/12))+'. שלב '+((o.level||0)+1)+' מתוך 5.'));
- b.addEventListener('click',function(){if(!loadGame())toast('לא הצלחנו לטעון את המשחק השמור.','bad')});box.appendChild(b)}
+ b.addEventListener('click',function(){var o2=peekSave();if(o2&&o2.citySeed&&!CITYM){openModal({who:'העיר החדשה',title:'בונים את העיר',text:'טוענים את העיר השמורה.',options:[]});loadCityModel(o2.citySeed,function(M){CITYM=M;CITYSEED=o2.citySeed;document.getElementById('modal').hidden=true;S.modal=null;N=o2.tiles.length;RLINES=CITYM.streets.map(function(st,i){return {i:i}});PLV.fit=false;if(!loadGame())toast('לא הצלחנו לטעון את המשחק השמור.','bad')});return}if(!loadGame())toast('לא הצלחנו לטעון את המשחק השמור.','bad')});box.appendChild(b)}
 
 // ---------- residents' voices: a large pool, drawn fresh for every meeting ----------
 var PPL={};PERSONAS.forEach(function(x){PPL[x.id]={name:x.name,age:x.age,role:x.role,col:x.col}});
@@ -2979,7 +2988,8 @@ function justBox(j){var w=el('div');w.style.display='flex';w.style.flexDirection
  var sc=el('div','score');sc.appendChild(el('span',null,'חוזק הנימוק'));var pr=el('div','prog'),i=el('i');i.style.width=j.score+'%';i.style.background=j.score>=60?'var(--green)':j.score>=40?'var(--amber)':'var(--coral)';pr.appendChild(i);sc.appendChild(pr);sc.appendChild(el('b',null,String(j.score)));w.appendChild(sc);
  var ul=el('ul','why');j.sel.forEach(function(r){var li=el('li');li.appendChild(el('span',r.pol?'pol':r.ok?'ok':'no',r.pol?'שיקול פוליטי':r.ok?'מבוסס':'לא מבוסס'));li.appendChild(el('span',null,r.l));ul.appendChild(li)});if(j.text){var li=el('li');li.appendChild(el('span','ok','במילים שלך'));li.appendChild(el('span',null,j.text));ul.appendChild(li)}w.appendChild(ul);return w}
 function actBtn(P,id,label,sub,dis,fn){var b=el('button','cyanb',label);b.type='button';b.id=id;if(sub)b.appendChild(el('small',null,sub));b.disabled=!!dis;b.addEventListener('click',fn);P.appendChild(b)}
-function renderPanel(){var P=document.getElementById('panel');P.innerHTML='';
+function renderPanel(){renderPanel0();lotCard()}
+function renderPanel0(){var P=document.getElementById('panel');P.innerHTML='';
  if(S.tool){var T=TYPES[S.tool];P.appendChild(el('h4',null,'פרויקט חדש'));P.appendChild(el('h3',null,T.name));
    if(!S.site){P.appendChild(el('p',null,T.infra?'בחרו רחוב על הלוח. העבודה תתבצע לאורך כל הרחוב.':'בחרו מיקום על הלוח'+(T.size[0]>1?' (הפינה העליונה של שטח 2×2).':'.')));
      var k=el('div','keys');k.innerHTML='<span><i style="background:rgba(60,220,130,.85)"></i>מותר לפי התב"ע הקיימת</span><span><i style="background:rgba(255,170,40,.9)"></i>דורש קודם תוכנית לשינוי ייעוד</span><span><i style="background:rgba(255,70,70,.8)"></i>לא ניתן לבנות</span>';P.appendChild(k);
