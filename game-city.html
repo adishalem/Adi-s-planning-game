@@ -806,7 +806,7 @@ function buildTiles(G){S.tiles=[];
    else if(c==='c')t.use='com';else if(c==='C'){t.use='com';t.built='mall';t.kind='local'}
    else if(c==='t')t.use='tour';else if(c==='h'){t.use='tour';t.built='hotel';t.kind='city'}
    else if(c==='U'){t.use='pub';t.built='cityhall'}else if(c==='K'){t.use='pub';t.built='gov'}
-   row.push(t)}S.tiles.push(row)}}
+   t.use0=t.use;row.push(t)}S.tiles.push(row)}}
 function makeCity(city,flip,bal,q){if(CITYM){buildTilesFromModel(CITYM);S.b3d=[];S.border=0;RLINES=CITYM.streets.map(function(st,i){return {i:i}});CITYHALL=null;GOV=null}else{var g=null;for(var k=0;k<40&&!g;k++){var c=genRaw(city,flip);if(validRaw(c))g=c}if(!g)g=RAW;buildTiles(g)}S.city=city;
  each(function(t){if(t.built==='cityhall')CITYHALL=[t.x+.5,t.y+.5];if(t.built==='gov')GOV=[t.x+.5,t.y+.5]});
  if(!CITYHALL)CITYHALL=hallFromModel();if(!GOV)GOV=CITYHALL;genSlope(city);placeHeritage();var best=null,bd=1e9;each(function(t){if(t.use==='pub'&&!t.built&&t.x>=S.border){var d=Math.abs(t.x+.5-CITYHALL[0])+Math.abs(t.y+.5-CITYHALL[1]);if(d<bd){bd=d;best=t}}});S.tutPub=best?[best.x,best.y]:[9,3];
@@ -861,7 +861,7 @@ function buildTilesFromModel(M){N=Math.ceil(2*M.half/TS);S.tiles=[];var parts={}
    if(rd>=0||hw){t.use='road';t.st=rd>=0?rd:null}
    else{var p=null;for(var i=0;i<M.parcels.length;i++){if(inParcel(M.parcels[i],wx,wz)){p=M.parcels[i];break}}
     if(p)setFromParcel(t,p);else if(inside)t.use='open'}
-   row.push(t)}S.tiles.push(row)}
+   t.use0=t.use;row.push(t)}S.tiles.push(row)}
  // lots too small to hold a tile centre still get the tile under their middle
  M.parcels.forEach(function(p){var x=Math.floor((p.x+M.half)/TS),y=Math.floor((p.z+M.half)/TS),t=tile(x,y);if(t&&t.pid==null&&t.use!=='road')setFromParcel(t,p)});
  // spread each lot's dwelling units over its tiles
@@ -906,6 +906,12 @@ function borderTiles(){var a=[];each(function(t){if(t.out&&t.use==='agri'){var d
 // =================== phase 3: the 3D view ===================
 var CITYFRAME=null;
 function api3d(){try{return CITYFRAME&&CITYFRAME.contentWindow&&CITYFRAME.contentWindow.CITYAPI}catch(e){return null}}
+
+var PCOLZ={res:['b','#f4bb5f'],pub:['pub','#a9713f'],open:['open','#7cc46a'],com:['com','#c9a3d6'],ind:['ind','#8a5fbf'],tour:['tour','#f0a8c4'],road:['road','#e2564f']};
+function tabaPatches(){var a=[];each(function(t){if(t.use0==null||t.use===t.use0||t.use==='agri')return;var z=PCOLZ[t.use];if(!z)return;a.push({x:(t.x+.5)*TS-CITYM.half,z:(t.y+.5)*TS-CITYM.half,w:TS,d:TS,c:z[1],zn:z[0]})});return a}
+function planLegend(A){var L=document.getElementById('legend');if(!L||!A||!A.legend)return;L.innerHTML='';var b=document.createElement('b');b.textContent='ייעודי קרקע';L.appendChild(b);A.legend().forEach(function(z){var sp=document.createElement('span'),i=document.createElement('i');i.style.background=z[1];sp.appendChild(i);sp.appendChild(document.createTextNode(z[0]));L.appendChild(sp)})}
+var PLANSIG='';
+function planSync(A,force){var p=tabaPatches(),sig=p.length+':'+p.map(function(q){return q.c}).join('').length;if(!force&&sig===PLANSIG)return;PLANSIG=sig;A.planView(true,p,!force);planLegend(A)}
 function show3d(on){if(!CITYFRAME)return;CITYFRAME.style.visibility=on?'visible':'hidden';CITYFRAME.style.pointerEvents=on?'auto':'none';cv.style.visibility=on?'hidden':'visible'}
 // world metres of a tile centre and back
 function tileOfXZ(x,z){return tile(Math.floor((x+CITYM.half)/TS),Math.floor((z+CITYM.half)/TS))}
@@ -2101,7 +2107,7 @@ function loop(now){var dt=now-last;last=now;
  var act=active();if(act!==S.wasActive){S.wasActive=act;S.acc=0;renderHUD()}
  var mv=(S.speed>0&&!S.modal)?Math.min(dt,100)/1000:0;if(S.cars)S.cars.forEach(function(c){c.pos+=c.v*mv;if(c.pos>N)c.pos-=N;if(c.pos<0)c.pos+=N});
  if(!S.modal&&S.speed>0&&!S.over&&act){S.acc+=dt;var pc=paceCfg(),per=S.speed===3?pc.fast:pc.ms;if(S.acc>=per){S.acc=0;tickMonth()}}
- if(CITYM){if(S.view==='taba'||!CITYFRAME)drawPlan(now);else{ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);sync3d()}requestAnimationFrame(loop)}else draw(now)}
+ if(CITYM){if(!CITYFRAME)drawPlan(now);else{if(S.view==='taba'){var A0=api3d();if(A0&&A0.planView)planSync(A0,false)}ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);sync3d()}requestAnimationFrame(loop)}else draw(now)}
 function pick(e){if(CITYM){var v=V(),r=cv.getBoundingClientRect(),u=(e.clientX-r.left-v.x)/v.s,w=(e.clientY-r.top-v.y)/v.s,tt=tile(Math.floor(u/TS),Math.floor(w/TS));return tt?{x:tt.x,y:tt.y}:null}var vv=V(),lx=(e.clientX-vv.x)/vv.s,ly=(e.clientY-vv.y)/vv.s;var X=(lx-OX)/SS,Y=(ly-(OY+N*16))/SS;var ry=Y*D0/(KY*D0+Y*CP),s=persp(ry),rx=X/s;var x=Math.floor(rx*CO+ry*SI+N/2),y=Math.floor(-rx*SI+ry*CO+N/2);var t=tile(x,y);return t?{x:t.x,y:t.y}:null}
 var drag=null,suppress=false;
 cv.addEventListener('contextmenu',function(e){e.preventDefault()});
@@ -3135,7 +3141,7 @@ document.getElementById('inbox-auto').addEventListener('click',function(){var ac
 document.getElementById('setbtn').addEventListener('click',function(){togglePop('settings','setbtn')});
 document.querySelectorAll('.skin').forEach(function(b){b.addEventListener('click',function(){setSkin(b.dataset.skin)})});
 document.getElementById('tut-restart').addEventListener('click',function(){document.getElementById('setbtn').setAttribute('aria-pressed','false');tutStart()});
-function setView(v){S.view=v;if(CITYM){if(v==='taba'){CAM.z=1;CAM.px=0;CAM.py=0;CAMT=null;PLV.fit=false}show3d(v!=='taba');document.body.classList.toggle('v3d',v!=='taba')}document.getElementById('v-city').setAttribute('aria-pressed',String(v==='city'));document.getElementById('v-taba').setAttribute('aria-pressed',String(v==='taba'));document.getElementById('legend').hidden=v!=='taba'}
+function setView(v){S.view=v;if(CITYM){show3d(true);document.body.classList.add('v3d');SYNC.marks='';var A=api3d();if(A&&A.planView){if(v==='taba'){PLANSIG='';planSync(A,true)}else A.planView(false)}}document.getElementById('v-city').setAttribute('aria-pressed',String(v==='city'));document.getElementById('v-taba').setAttribute('aria-pressed',String(v==='taba'));document.getElementById('legend').hidden=v!=='taba';if(CITYM&&v==='taba'){var A1=api3d();if(A1)planLegend(A1)}}
 document.getElementById('v-city').addEventListener('click',function(){setView('city')});
 document.getElementById('v-taba').addEventListener('click',function(){setView('taba')});
 document.getElementById('z-in').addEventListener('click',function(){zoomAt(VIEW.cx,VIEW.cy,1.25)});

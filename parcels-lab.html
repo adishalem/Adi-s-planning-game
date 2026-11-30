@@ -152,10 +152,10 @@ function wpos(x,y){return [(x-N/2+.5)*T,(y-N/2+.5)*T]}
 var cv=document.getElementById('c'),R;
 try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true})}catch(e){fail('הדפדפן הזה לא תומך בתלת ממד (WebGL).');return}
 R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;
-var S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,2,2700);cam.position.set(740,620,790);
-var ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=false;ctl.rotateSpeed=.55;ctl.zoomSpeed=.8;ctl.panSpeed=.8;ctl.keyPanSpeed=24;if(ctl.listenToKeyEvents)ctl.listenToKeyEvents(window);ctl.maxPolarAngle=1.42;ctl.minDistance=6;ctl.maxDistance=2250;ctl.screenSpacePanning=false;
+var S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,2,2700);cam.position.set(650,545,690);
+var ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=false;ctl.rotateSpeed=.55;ctl.zoomSpeed=.8;ctl.panSpeed=.8;ctl.keyPanSpeed=24;if(ctl.listenToKeyEvents)ctl.listenToKeyEvents(window);ctl.maxPolarAngle=1.42;ctl.minDistance=6;ctl.maxDistance=2000;ctl.screenSpacePanning=false;
 var hemi=new THREE.HemisphereLight(0xcfe6ff,0x6b5a3e,.55);S.add(hemi);
-var sun=new THREE.DirectionalLight(0xfff1d6,1.25);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);var sc=sun.shadow.camera;sc.left=-630;sc.right=630;sc.top=630;sc.bottom=-630;sc.near=10;sc.far=2400;sun.shadow.bias=-.0005;sun.shadow.normalBias=.3;S.add(sun);S.add(sun.target);
+var sun=new THREE.DirectionalLight(0xfff1d6,1.25);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);var sc=sun.shadow.camera;sc.left=-550;sc.right=550;sc.top=550;sc.bottom=-550;sc.near=10;sc.far=2200;sun.shadow.bias=-.0005;sun.shadow.normalBias=.3;S.add(sun);S.add(sun.target);
 var AMB=new THREE.AmbientLight(0xffffff,.1);S.add(AMB);
 var city=new THREE.Group();S.add(city);
 // ---------- procedural textures ----------
@@ -491,7 +491,7 @@ function organic(b){var X0=wpos(b.x0,0)[0]-T/2,X1=wpos(b.x1,0)[0]+T/2,Z0=wpos(0,
 // Three city styles: 'grid' (old dense city, south Tel Aviv: neighbourhood grids at different angles, diagonal arterials),
 // 'suburb' (Meitar: boulevards with roundabouts, a ring road, loops and cul-de-sacs), 'hills' (Ramat Beit Shemesh: curved arterials,
 // concentric streets round a central roundabout, green wadis between neighbourhoods).
-var HALF=620,CELLM=4,GN=Math.ceil(2*HALF/CELLM),RAST=null,REG=[],ROADS=[],JUNC=[],STREETS=[],PATHS=[],HOMES=[],SCHOOLS=[],CSTYLE='grid',CENTER=[0,0],CITYHALL=null,HWY=null,MASKF=null;
+var HALF=540,CELLM=4,GN=Math.ceil(2*HALF/CELLM),RAST=null,REG=[],ROADS=[],JUNC=[],STREETS=[],PATHS=[],HOMES=[],SCHOOLS=[],CSTYLE='grid',CENTER=[0,0],CITYHALL=null,HWY=null,MASKF=null;
 function ci(x,z){var i=Math.floor((x+HALF)/CELLM),j=Math.floor((z+HALF)/CELLM);return (i<0||j<0||i>=GN||j>=GN)?-1:j*GN+i}
 function cellXZ(k){return [(k%GN+.5)*CELLM-HALF,(Math.floor(k/GN)+.5)*CELLM-HALF]}
 function spl(ctrl,step){var c=new THREE.CatmullRomCurve3(ctrl.map(function(p){return new THREE.Vector3(p[0],0,p[1])}));var L=c.getLength();return c.getSpacedPoints(Math.max(4,Math.round(L/(step||6)))).map(function(v){return [v.x,v.z]})}
@@ -894,9 +894,10 @@ function parcel(kind,x,z,yaw,w,d){PARCELS.push({kind:kind,x:x,z:z,yaw:yaw,w:w,d:
 
 
 // =================== the game's view: CITYAPI ===================
-var TERRAIN=null,LOTV={},BAKED={},MARKS=null,SITES={},GBUILT={},MATC={};
+var TABAPATCH=[],PLANV=null,TERRAIN=null,LOTV={},BAKED={},MARKS=null,SITES={},GBUILT={},MATC={};
 function linSub(o){var c=new THREE.Color();o.traverse(function(q){[].concat(q.material||[]).forEach(function(m){if(m&&m.color&&!m.userData.lin){m.color.convertSRGBToLinear();m.userData.lin=1}})})}
 function solid(c){return MATC[c]||(MATC[c]=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.95,depthWrite:false}))}
+var MATT={};function solidTop(c){return MATT[c]||(MATT[c]=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.95,depthWrite:false,depthTest:false}))}
 function bar(g,mat,x,y,z,w,h,d,ry){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;g.add(m);return m}
 // a rectangle outline on the ground
 function outline(g,mat,x,z,w,d,yaw,y,th){var c=Math.cos(yaw||0),s=Math.sin(yaw||0),W=function(u,v){return [x+u*c+v*s,z-u*s+v*c]};
@@ -905,7 +906,11 @@ function newBuilding(b){var T0=TARGET;TARGET=null;var gp=build1(b.kind,b.x,b.z,b
 var CITYAPI={
  ready:true,
  // squares on the ground: [{x,z,w,d,yaw,c}]
- setMarks:function(list){if(MARKS){S.remove(MARKS);MARKS.traverse(function(o){if(o.geometry)o.geometry.dispose()})}MARKS=new THREE.Group();(list||[]).forEach(function(q){outline(MARKS,solid(q.c),q.x,q.z,q.w,q.d,q.yaw,H(q.x,q.z)+.55,q.t||.7)});S.add(MARKS)},
+ setMarks:function(list){if(MARKS){S.remove(MARKS);MARKS.traverse(function(o){if(o.geometry)o.geometry.dispose()})}MARKS=new THREE.Group();(list||[]).forEach(function(q){outline(MARKS,TABA&&TABA.visible?solidTop(q.c):solid(q.c),q.x,q.z,q.w,q.d,q.yaw,H(q.x,q.z)+.55,q.t||.7)});MARKS.traverse(function(o){o.renderOrder=7});S.add(MARKS)},
+ // the plan: the same city from straight above, keeping the place and the direction you were looking
+ planView:function(on,patches,noFly){TABAPATCH=patches||[];if(on){makeTaba();TABA.visible=true;if(noFly)return;if(!PLANV)PLANV={off:cam.position.clone().sub(ctl.target)};var d=Math.max(260,Math.min(1500,cam.position.distanceTo(ctl.target)*1.15));flyTo(ctl.target.x,ctl.target.z,d,.02)}
+  else{if(TABA)TABA.visible=false;if(PLANV){var b=ctl.target.clone().add(PLANV.off);fly={t0:performance.now(),a:cam.position.clone(),b:b,ta:ctl.target.clone(),tb:ctl.target.clone()};PLANV=null}}},
+ legend:function(){var used={};PARCELS.forEach(function(p){if(KZ[p.kind])used[KZ[p.kind]]=1});TABAPATCH.forEach(function(q){used[q.zn]=1});used.road=1;used.open=1;return Object.keys(ZN).filter(function(z){return used[z]}).map(function(z){return [ZN[z][0],ZN[z][1]]})},
  // a construction site that follows the stage of the file
  setSite:function(id,info){var cur=SITES[id];if(cur&&cur.key===info.key){if(cur.blds)cur.blds.forEach(function(g){g.scale.y=Math.max(.04,info.prog)});return}
   this.removeSite(id);var g=new THREE.Group(),y=H(info.x,info.z),c=Math.cos(info.yaw||0),sn=Math.sin(info.yaw||0),W=function(u,v){return [info.x+u*c+v*sn,info.z-u*sn+v*c]};
@@ -976,6 +981,7 @@ function makeTaba(){if(TABA){S.remove(TABA);TABA.material.map.dispose();TABA.geo
  // each lot with its own use and a lot line
  PARCELS.forEach(function(p){var zn=KZ[p.kind];if(!zn)return;used[zn]=1;if(p.vacant)used.vac=1;var c=Math.cos(p.yaw),s=Math.sin(p.yaw),pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(function(o){var u=o[0]*p.w/2,vv=o[1]*p.d/2;return [X(p.x+u*c+vv*s),Z(p.z-u*s+vv*c)]});g.beginPath();pts.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath();g.fillStyle=ZN[zn][1];g.fill();
   if(p.vacant){hatch(g,pts,'rgba(30,30,30,.5)');g.setLineDash([7,5]);g.lineWidth=2;g.strokeStyle='rgba(20,20,20,.9)';g.beginPath();pts.forEach(function(q,i){i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath();g.stroke();g.setLineDash([])}else{g.lineWidth=1.4;g.strokeStyle='rgba(25,25,25,.8)';g.stroke()}});
+ (TABAPATCH||[]).forEach(function(q){var c=Math.cos(q.yaw||0),sn=Math.sin(q.yaw||0),pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(function(o){var u=o[0]*q.w/2,vv=o[1]*q.d/2;return [X(q.x+u*c+vv*sn),Z(q.z-u*sn+vv*c)]});g.beginPath();pts.forEach(function(p,i){i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])});g.closePath();g.fillStyle=q.c;g.fill();used[q.zn]=1});
  // roads over everything
  used.road=1;g.lineCap='round';g.lineJoin='round';g.strokeStyle=ZN.road[1];
  ROADS.forEach(function(r){if(r.kind==='hwy')return;g.lineWidth=r.corr*2*K;g.beginPath();r.pts.forEach(function(p,i){i?g.lineTo(X(p[0]),Z(p[1])):g.moveTo(X(p[0]),Z(p[1]))});g.stroke()});
@@ -1540,7 +1546,7 @@ var TIME='day',TIMES={day:{bg:['#7fb6e6','#dcebf6'],sun:[0xffeccc,1.3],hemi:.55,
  dusk:{bg:['#34477a','#f4a25a'],sun:[0xffa968,1.05],hemi:.3,amb:.06,pos:[170,50,-50],exp:1,lamps:.5,win:.45,fog:0xd39a70},
  night:{bg:['#050c19','#16294b'],sun:[0x8aa6ff,.09],hemi:.05,amb:.015,pos:[-60,140,90],exp:.95,lamps:1,win:1,fog:0x0c1830}};
 function applyTime(k){TIME=k;var t=TIMES[k];sun.position.set(t.pos[0]*1.6,t.pos[1]*1.6,t.pos[2]*1.6);if(S.background&&S.background.dispose)S.background.dispose();S.background=canv(4,256,function(g,w,h){var gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,t.bg[0]);gr.addColorStop(1,t.bg[1]);g.fillStyle=gr;g.fillRect(0,0,w,h)});
- S.fog=new THREE.Fog(t.fog,1850,4700);S.fog.color.convertSRGBToLinear();sun.color.setHex(t.sun[0]);sun.intensity=t.sun[1];sun.position.set(t.pos[0],t.pos[1],t.pos[2]);hemi.intensity=t.hemi;R.toneMappingExposure=t.exp;AMB.intensity=t.amb==null?.1:t.amb;
+ S.fog=new THREE.Fog(t.fog,1650,4200);S.fog.color.convertSRGBToLinear();sun.color.setHex(t.sun[0]);sun.intensity=t.sun[1];sun.position.set(t.pos[0],t.pos[1],t.pos[2]);hemi.intensity=t.hemi;R.toneMappingExposure=t.exp;AMB.intensity=t.amb==null?.1:t.amb;
  emissiveMats.forEach(function(m){m.emissiveIntensity=t.win*.95});M.bulb.color.setHex(t.lamps?0xffe2a0:0x9aa0a6).convertSRGBToLinear();
  ['day','dusk','night'].forEach(function(x){document.getElementById('t-'+x).setAttribute('aria-pressed',String(x===k))})}
 // ---------- camera moves ----------
