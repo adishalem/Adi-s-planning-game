@@ -924,8 +924,7 @@ var CITYAPI={
  // squares on the ground: [{x,z,w,d,yaw,c}]
  setMarks:function(list){if(MARKS){S.remove(MARKS);MARKS.traverse(function(o){if(o.geometry)o.geometry.dispose()})}MARKS=new THREE.Group();(list||[]).forEach(function(q){outline(MARKS,TABA&&TABA.visible?solidTop(q.c):solid(q.c),q.x,q.z,q.w,q.d,q.yaw,H(q.x,q.z)+.55,q.t||.7)});MARKS.traverse(function(o){o.renderOrder=7});S.add(MARKS)},
  // the plan: the same city from straight above, keeping the place and the direction you were looking
- planView:function(on,patches,noFly){TABAPATCH=patches||[];if(on){makeTaba();TABA.visible=true;if(noFly)return;if(!PLANV)PLANV={off:cam.position.clone().sub(ctl.target)};var d=Math.max(260,Math.min(1500,cam.position.distanceTo(ctl.target)*1.15));flyTo(ctl.target.x,ctl.target.z,d,.02)}
-  else{if(TABA)TABA.visible=false;if(PLANV){var b=ctl.target.clone().add(PLANV.off);fly={t0:performance.now(),a:cam.position.clone(),b:b,ta:ctl.target.clone(),tb:ctl.target.clone()};PLANV=null}}},
+ planView:function(on,patches){TABAPATCH=patches||[];if(on){makeTaba();TABA.visible=true}else if(TABA)TABA.visible=false},
  legend:function(){var used={};PARCELS.forEach(function(p){if(KZ[p.kind])used[KZ[p.kind]]=1});TABAPATCH.forEach(function(q){used[q.zn]=1});used.road=1;used.open=1;return Object.keys(ZN).filter(function(z){return used[z]}).map(function(z){return [ZN[z][0],ZN[z][1]]})},
  // a construction site that follows the stage of the file
  setSite:function(id,info){var cur=SITES[id];if(cur&&cur.key===info.key){if(cur.blds)cur.blds.forEach(function(g){g.scale.y=Math.max(.04,info.prog)});return}
@@ -1007,7 +1006,7 @@ function makeTaba(){if(TABA){S.remove(TABA);TABA.material.map.dispose();TABA.geo
  // the plan boundary
  g.strokeStyle='#1f5fd6';g.lineWidth=4;g.setLineDash([18,10]);g.beginPath();for(var a=0;a<=360;a++){var t=a/180*Math.PI,rr=boundaryR(t),bx=CENTER[0]+Math.cos(t)*rr,bz=CENTER[1]+Math.sin(t)*rr;a?g.lineTo(X(bx),Z(bz)):g.moveTo(X(bx),Z(bz))}g.stroke();g.setLineDash([]);
  var tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());
- TABA=new THREE.Mesh(tabaGeo(),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.93,depthTest:false,depthWrite:false}));TABA.renderOrder=5;TABA.visible=TABA_ON;S.add(TABA);
+ TABA=new THREE.Mesh(tabaGeo(),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.9,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6}));TABA.renderOrder=5;TABA.visible=TABA_ON;S.add(TABA);
  // legend lists only the designations that appear in this plan
  var lg=document.getElementById('taba-legend');lg.innerHTML='';var h=document.createElement('b');h.textContent='תב"ע שנגזרה מהעיר';lg.appendChild(h);
  Object.keys(ZN).forEach(function(z){if(!used[z])return;var row=document.createElement('span'),sw=document.createElement('i');sw.style.background=ZN[z][1];row.appendChild(sw);row.appendChild(document.createTextNode(ZN[z][0]));lg.appendChild(row)});
@@ -1150,7 +1149,7 @@ function padWorks(){var WM=std(0xcdbf9f,{r:.95});WM.side=THREE.DoubleSide;var PM
  [[WP2,WI,WM],[PP,PI,PM]].forEach(function(g){if(!g[0].length)return;var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g[0],3));geo.setIndex(g[1]);geo.computeVertexNormals();
   var me=new THREE.Mesh(geo,g[2]);me.receiveShadow=true;me.castShadow=g[2]===WM;me.userData.abs=1;city.add(me)});return {walls:walls,plates:plates}}
 // the zoning sheet follows the ground, so it stays on its lot when seen at an angle
-function tabaGeo(){var g=new THREE.PlaneGeometry(2*HALF,2*HALF,118,118);g.rotateX(-Math.PI/2);var p=g.attributes.position;for(var i=0;i<p.count;i++)p.setY(i,HB(p.getX(i),p.getZ(i))+.6);return g}
+function tabaGeo(){var n=Math.round(2*HALF/4),g=new THREE.PlaneGeometry(2*HALF,2*HALF,n,n);g.rotateX(-Math.PI/2);var p=g.attributes.position;for(var i=0;i<p.count;i++){var x=p.getX(i),z=p.getZ(i);p.setY(i,Math.max(H(x,z),HB(x,z))+.45)}return g}
 // the pointer hits the ground, not a flat plane at sea level
 function rayGround(ray,out){_pl.constant=0;if(!ray.intersectPlane(_pl,out))return false;for(var i=0;i<5;i++){_pl.constant=-H(out.x,out.z);if(!ray.intersectPlane(_pl,out))break}_pl.constant=0;return true}
 
