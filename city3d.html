@@ -1107,14 +1107,16 @@ function rayGround(ray,out){_pl.constant=0;if(!ray.intersectPlane(_pl,out))retur
 
 // ---------- one call builds the whole organic city ----------
 var STYLE_T={grid:'עיר ותיקה וצפופה, בהשראת דרום תל אביב',suburb:'שדרות וכיכרות, בהשראת מיתר',hills:'צירים מעוקלים וואדיות, בהשראת רמת בית שמש'};
-function build(){clearCity();GZR=null;PADS=[];PADIX=null;GH=[];var cty=CITIES[Math.floor(rnd()*CITIES.length)];G=null;WP=[];
+function build(){var g=buildGen();while(!g.next().done);}
+var BUILDSTEPS=11;
+function* buildGen(){clearCity();GZR=null;PADS=[];PADIX=null;GH=[];var cty=CITIES[Math.floor(rnd()*CITIES.length)];G=null;WP=[];
  CSTYLE=cty.region==='צפון'?'hills':/^(givot|sharon)$/.test(cty.id)?'suburb':['grid','grid','suburb','hills'][Math.floor(rnd()*4)];if(window.LAB_STYLE)CSTYLE=window.LAB_STYLE;
  document.querySelector('#cityname b').textContent=cty.name;document.querySelector('#cityname small').textContent=cty.region+', '+cty.model+'. '+STYLE_T[CSTYLE]+'.';
  BND=[25+rnd()*30,rnd()*6.28,15+rnd()*20,rnd()*6.28];CENTER=[(rnd()-.5)*40,(rnd()-.5)*40];CITYHALL=null;
  HILLS=[];var nh=26+Math.floor(rnd()*10);for(var i=0;i<nh;i++)HILLS.push([(rnd()-.5)*HALF*1.7,(rnd()-.5)*HALF*1.7,18+rnd()*30,2.5+rnd()*(CSTYLE==='hills'?5:3)]);
- arterials();rasterize();assignTypes(cty);reserveLots();localStreets();makeMasks();
- PLACED={};FOOTS=[];CURFOOT=null;PARCELS=[];VACANT=[];shrubs=[];piles=[];placePond();makeGround();drawArterials();drawStreets();placeBuildings();drawPaths();makeMasks2();resnap();nameCity();parcelFinish();cityTerrain();window.__pads=padWorks();decorateVacant();makeTaba();window.cityModel=cityModel;window.__dbg={REG:REG,STREETS:STREETS,PLACED:PLACED,HOMES:HOMES,SCHOOLS:SCHOOLS,FITS:fits,BLDS:function(){return BLDS},DEAD:function(){return DEAD},PONDS:function(){return PONDS},VACANT:function(){return VACANT},TREESOUT:function(){return TREESOUT},trees:function(){return trees},FOOTS:function(){return FOOTS},cars:function(){return cars},buses:function(){return buses},pose:function(v){lanePose(v);return [_p.x,_p.y,_p.z]},cell:function(x,z){var k=ci(x,z);return k<0?null:RAST0[k]},occ:function(x,z){var k=ci(x,z);return k<0?0:OCC[k]},inCity:inCity,H:H,HB:HB,GZ:GZ,PADS:function(){return PADS},padAt:padAt,JUNC:JUNC,ROADS:ROADS};
- buildRegion(cty);plantForest();plantScrub();makeVehicles();makeSmoke();makeACs();makePeople();applyTime(TIME);linearize();bake()}
+ arterials();rasterize();yield 1;assignTypes(cty);reserveLots();localStreets();yield 1;makeMasks();yield 1;
+ PLACED={};FOOTS=[];CURFOOT=null;PARCELS=[];VACANT=[];shrubs=[];piles=[];placePond();makeGround();drawArterials();drawStreets();yield 1;placeBuildings();yield 1;drawPaths();makeMasks2();resnap();nameCity();parcelFinish();cityTerrain();yield 1;window.__pads=padWorks();decorateVacant();makeTaba();yield 1;window.cityModel=cityModel;window.__dbg={REG:REG,STREETS:STREETS,PLACED:PLACED,HOMES:HOMES,SCHOOLS:SCHOOLS,FITS:fits,BLDS:function(){return BLDS},DEAD:function(){return DEAD},PONDS:function(){return PONDS},VACANT:function(){return VACANT},TREESOUT:function(){return TREESOUT},trees:function(){return trees},FOOTS:function(){return FOOTS},cars:function(){return cars},buses:function(){return buses},pose:function(v){lanePose(v);return [_p.x,_p.y,_p.z]},cell:function(x,z){var k=ci(x,z);return k<0?null:RAST0[k]},occ:function(x,z){var k=ci(x,z);return k<0?0:OCC[k]},inCity:inCity,H:H,HB:HB,GZ:GZ,PADS:function(){return PADS},padAt:padAt,JUNC:JUNC,ROADS:ROADS};
+ buildRegion(cty);yield 1;plantForest();plantScrub();makeVehicles();makeSmoke();makeACs();makePeople();yield 1;applyTime(TIME);linearize();yield 1;bake()}
 
 // ---------- the city ----------
 var G=null;
@@ -1744,7 +1746,7 @@ function resetChars(){}
 
 var EMBEDVIEW=/[?&]view=1/.test(location.search);if(EMBEDVIEW){document.body.classList.add('embed')}
 if(/[?&]embed=1/.test(location.search)){var sd=parseInt((location.search.match(/seed=(\d+)/)||[])[1],10)||1,s0=sd%2147483647||1,orig=Math.random;Math.random=function(){s0=s0*16807%2147483647;return (s0-1)/2147483646};
- try{build();var M=cityModel();M.seed=sd;parent.postMessage({type:'cityModel',model:M},'*')}catch(e){parent.postMessage({type:'cityError',msg:String(e&&e.message||e)},'*')}finally{Math.random=orig}if(EMBEDVIEW)requestAnimationFrame(loop)}
+ var bg=buildGen(),bstep=0;(function bnext(){try{var r=bg.next();if(!r.done){bstep++;parent.postMessage({type:'cityProgress',p:Math.min(.96,bstep/BUILDSTEPS)},'*');setTimeout(bnext,0);return}var M=cityModel();M.seed=sd;Math.random=orig;parent.postMessage({type:'cityModel',model:M},'*');if(EMBEDVIEW)requestAnimationFrame(loop)}catch(e){Math.random=orig;parent.postMessage({type:'cityError',msg:String(e&&e.message||e)},'*')}})()}
 else{loadChars();build();requestAnimationFrame(loop);}
 window.__city3d={S:S,R:R,sp:function(d){stepPeople(d)},dp:function(t){drawPeople(t)},mv:function(d){moveVehicles(d)},build:build,applyTime:applyTime,frame:frame,flyTo:flyTo,cam:cam,ctl:ctl,PPL:function(){return PPL},setClock:function(m){CLOCK=m},G:function(){return G}};
 })();
